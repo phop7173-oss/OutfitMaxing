@@ -98,7 +98,11 @@ def _completeness(
     available = {v.id: stock.get(v.id, {}).get("available", 0) for v in product.variants}
     has_product_id = bool(product.public_code)
     has_price = any(v.id in prices for v in active)
-    has_quantity = any(available[v.id] > 0 for v in active)
+    # PREORDER holds no physical stock, so quantity is not required (mirrors
+    # the public gate in is_publicly_visible).
+    has_quantity = product.fulfilment_mode == "PREORDER" or any(
+        available[v.id] > 0 for v in active
+    )
     has_image = bool(product.images)
     missing = []
     if not has_product_id:
@@ -399,6 +403,9 @@ def create_product(
             attributes=data.attributes,
         )
         session.add(product)
+        # Flush so product.id is populated (Python-side UUID default fires at
+        # insert); variants below reference it as their FK.
+        _flush_or_conflict(session, "Product")
         taken: set[str] = set()
         variants = []
         for row in data.variants:
