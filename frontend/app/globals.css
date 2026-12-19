@@ -256,3 +256,51 @@ legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
   .admin-bottom a { flex: 1; text-align: center; padding: 10px 2px; font-size: 11px; }
   .btn { padding: 8px 14px; }
 }
+
+/* orders / checkout / track / admin orders+settings */
+.field-error { display: block; color: var(--error); font-size: 12px; margin-top: 3px; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+.payment-box {
+  border: 1px solid var(--line); background: var(--soft);
+  padding: 10px 12px; margin: 10px 0; font-size: 13px;
+}
+.payment-box .note { margin: 4px 0 0; }
+.payment-box label { margin-top: 10px; }
+.order-code { letter-spacing: .04em; word-break: break-all; }
+.order-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 8px 0 4px;
+}
+.order-head h1 { margin: 0; }
+.order-detail { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.order-item-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.order-thumb { width: 32px; height: 40px; object-fit: cover; flex: none; background: var(--soft); }
+.status-badge { background: var(--soft); color: var(--fg); white-space: nowrap; }
+.status-pending_payment, .status-payment_review, .status-refund_pending {
+  background: #f3e5c3; color: #6b4e00;
+}
+.status-paid, .status-confirmed, .status-delivered { background: #dcefe2; color: var(--ok); }
+.status-cancelled, .status-refunded { background: #f6dcdc; color: var(--error); }
+.status-processing, .status-packing, .status-ready_for_dispatch, .status-shipped {
+  background: var(--fg); color: var(--bg);
+}
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: flex; gap: 10px; padding: 6px 0; font-size: 13px; }
+.timeline-dot {
+  width: 8px; height: 8px; border-radius: 999px; background: var(--fg);
+  flex: none; margin-top: 5px;
+}
+.toolbar-wrap { flex-wrap: wrap; margin-bottom: 10px; }
+.toolbar-wrap select { flex: none; }
+.toolbar-wrap input { min-width: 140px; }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btn-danger { border-color: var(--error); color: var(--error); }
+.check-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--fg); margin: 8px 0;
+}
+.check-label input { width: auto; margin: 0; }
+@media (max-width: 760px) {
+  .admin-bottom a { font-size: 10px; padding: 9px 1px; }
+  .toolbar-wrap select, .toolbar-wrap input { flex: 1 1 42%; }
+}
