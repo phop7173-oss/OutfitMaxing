@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ForbiddenError, ServiceUnavailableError, UnauthorizedError
+from app.core.security import secrets_match
 from app.database.session import get_db
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import StaffUser
-from app.core.security import secrets_match
 
 
 def require_admin(
