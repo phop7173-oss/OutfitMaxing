@@ -114,4 +114,9 @@ def pytest_runtest_logreport(report):
     if report.failed and os.getenv("GITHUB_ACTIONS"):
         detail = str(report.longrepr)[:1500].replace("%", "%25").replace("\r", "%0D")
         detail = detail.replace("\n", "%0A")
-        os.write(2, f"::error title=pytest failure::{report.nodeid} {detail}\n".encode())
+        os.write(1, f"::error title=pytest failure::{report.nodeid} {detail}\n".encode())
+
+
+def pytest_collection_finish(session):
+    if os.getenv("GITHUB_ACTIONS"):
+        os.write(1, f"::warning title=pytest diag::collected {len(session.items)} tests\n".encode())
