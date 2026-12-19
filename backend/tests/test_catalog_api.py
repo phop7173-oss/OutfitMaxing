@@ -38,6 +38,16 @@ def create_variant(api, code, sku, **kw):
     return r.json()
 
 
+def receive_stock(api, sku, quantity=10):
+    # Public gate: a STOCK product is only visible while a priced variant
+    # has available stock, so tests that browse publicly seed stock first.
+    r = api.post(
+        f"/admin/inventory/variants/{sku}/receive", json={"quantity": quantity}, headers=H
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
 def set_price(api, sku, amount=150_000, **kw):
     r = api.post(
         f"/admin/catalog/variants/{sku}/offers", json={"price_mmk": amount, **kw}, headers=H
@@ -84,6 +94,8 @@ def test_create_publish_and_browse_flow(api):
     assert unpriced.status_code == 422  # publishing needs a price
     set_price(api, "AR-42-BLK", 150_000, compare_at_price_mmk=180_000)
     set_price(api, "AR-43-BLK", 150_000)
+    receive_stock(api, "AR-42-BLK")
+    receive_stock(api, "AR-43-BLK")
 
     published = api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
     assert published.status_code == 200
@@ -108,6 +120,7 @@ def test_inactive_variants_and_their_images_are_hidden_publicly(api):
     create_variant(api, code, "AR-43", size="43")
     set_price(api, "AR-42")
     set_price(api, "AR-43")
+    receive_stock(api, "AR-42")  # the variant that stays active needs stock to be public
     api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
     api.post(
         f"/admin/catalog/products/{code}/images",
@@ -185,6 +198,7 @@ def test_public_responses_do_not_expose_internal_ids(api):
     code = create_product(api)
     create_variant(api, code, "AR-42", size="42")
     set_price(api, "AR-42")
+    receive_stock(api, "AR-42")
     api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
     category = api.get("/catalog/categories").json()[0]
     product = api.get(f"/catalog/products/{code}").json()

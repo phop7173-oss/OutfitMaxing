@@ -32,6 +32,15 @@ def new_variant(api, sku="AR-42"):
     return code
 
 
+def receive_stock(api, sku, quantity=10):
+    # Public gate: a priced STOCK variant also needs available stock.
+    r = api.post(
+        f"/admin/inventory/variants/{sku}/receive", json={"quantity": quantity}, headers=H
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
 def post_offer(api, sku, **body):
     return api.post(f"/admin/catalog/variants/{sku}/offers", json=body, headers=H)
 
@@ -51,6 +60,7 @@ def test_create_list_and_cancel_offers_and_public_visibility(api):
     body = created.json()
     assert body["sku"] == "AR-42" and body["is_current"] is True and body["status"] == "ACTIVE"
 
+    receive_stock(api, "AR-42")
     api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
     public = api.get(f"/catalog/products/{code}").json()
     assert public["variants"][0]["price_mmk"] == 85_000
@@ -116,6 +126,7 @@ def test_unpriced_variants_are_hidden_from_the_public(api):
         f"/admin/catalog/products/{code}/variants", json={"sku": "AR-43", "size": "43"}, headers=H
     )
     post_offer(api, "AR-42", price_mmk=85_000)
+    receive_stock(api, "AR-42")
     api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
     public = api.get(f"/catalog/products/{code}").json()
     assert [v["sku"] for v in public["variants"]] == ["AR-42"]

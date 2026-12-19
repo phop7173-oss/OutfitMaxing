@@ -57,8 +57,44 @@ def get_location(session: Session, code: str) -> InventoryLocation:
     return location
 
 
+DEFAULT_LOCATION_CODE = "main"
+DEFAULT_LOCATION_NAME = "Main"
+
+
+def ensure_default_location(session: Session) -> InventoryLocation:
+    """The default ("main") location, created (or reactivated) if missing.
+
+    Flushes but does not commit: the caller owns the transaction, so the
+    shop product wizard can create product + stock atomically. The migration
+    seeds this location; this is a safety net for fresh/partial databases."""
+    location = session.execute(
+        select(InventoryLocation).where(InventoryLocation.code == DEFAULT_LOCATION_CODE)
+    ).scalar_one_or_none()
+    if location is None:
+        location = InventoryLocation(code=DEFAULT_LOCATION_CODE, name=DEFAULT_LOCATION_NAME)
+        session.add(location)
+        session.flush()
+    elif not location.is_active:
+        location.is_active = True
+        session.flush()
+    return location
+
+
+def on_hand_at_location(
+    session: Session, variant_id: uuid.UUID, location_id: uuid.UUID
+) -> int:
+    """Physical units of one variant at one location (0 when no balance row)."""
+    value = session.execute(
+        select(InventoryBalance.on_hand).where(
+            InventoryBalance.variant_id == variant_id,
+            InventoryBalance.location_id == location_id,
+        )
+    ).scalar_one_or_none()
+    return int(value or 0)
+
+
 # ---- manual stock changes -------------------------------------------------------------------
-def _change_on_hand(
+def apply_on_hand_change(
     session: Session,
     variant: ProductVariant,
     location: InventoryLocation,
@@ -68,6 +104,15 @@ def _change_on_hand(
     note: str | None,
     actor: str,
 ) -> None:
+    """Change on_hand by `delta` and write the movement row, WITHOUT committing.
+
+    The caller owns the transaction (the shop wizard writes product, prices,
+    images, stock and audit in one transaction). A reduction that would go
+    below reserved/zero raises UnprocessableError and writes nothing; the
+    caller is expected to roll back. The variant and location rows must
+    already exist in the database (flush first)."""
+    if delta == 0:
+        raise UnprocessableError("delta must not be zero")
     if delta > 0:
         stmt = pg_insert(InventoryBalance).values(
             variant_id=variant.id, location_id=location.id, on_hand=delta, reserved=0
@@ -89,7 +134,6 @@ def _change_on_hand(
             .values(on_hand=InventoryBalance.on_hand + delta)
         )
         if result.rowcount != 1:
-            session.rollback()
             raise UnprocessableError(
                 "That reduction would take stock below the amount reserved (or below zero)"
             )
@@ -103,6 +147,25 @@ def _change_on_hand(
             actor=actor,
         )
     )
+
+
+def _change_on_hand(
+    session: Session,
+    variant: ProductVariant,
+    location: InventoryLocation,
+    delta: int,
+    *,
+    reason: str,
+    note: str | None,
+    actor: str,
+) -> None:
+    try:
+        apply_on_hand_change(
+            session, variant, location, delta, reason=reason, note=note, actor=actor
+        )
+    except UnprocessableError:
+        session.rollback()
+        raise
     session.commit()
 
 
@@ -188,13 +251,15 @@ def list_movements(
     return [(m, code) for m, code in session.execute(stmt)]
 
 
-def available_quantities(
+def stock_totals(
     session: Session, variant_ids: list[uuid.UUID], now: datetime | None = None
-) -> dict[uuid.UUID, int]:
-    """Sellable units per variant right now: on_hand minus unexpired active holds, never below 0.
+) -> dict[uuid.UUID, dict[str, int]]:
+    """Per-variant totals across active locations: on_hand, reserved, available.
 
-    Uses the reservations table (not balances.reserved) so a hold that has expired but has not
-    been swept yet no longer reduces what is shown."""
+    "Reserved" counts unexpired active holds from the reservations table (not
+    balances.reserved), so a hold that has expired but has not been swept yet
+    no longer reduces what is shown; available = max(on_hand - reserved, 0).
+    Every requested variant id is present in the result."""
     if not variant_ids:
         return {}
     now = now or _now()
@@ -222,7 +287,29 @@ def available_quantities(
             .group_by(InventoryReservation.variant_id)
         ).all()
     )
-    return {vid: max(int(on_hand.get(vid, 0)) - int(held.get(vid, 0)), 0) for vid in variant_ids}
+    totals: dict[uuid.UUID, dict[str, int]] = {}
+    for vid in variant_ids:
+        physical = int(on_hand.get(vid, 0))
+        reserved = int(held.get(vid, 0))
+        totals[vid] = {
+            "on_hand": physical,
+            "reserved": reserved,
+            "available": max(physical - reserved, 0),
+        }
+    return totals
+
+
+def available_quantities(
+    session: Session, variant_ids: list[uuid.UUID], now: datetime | None = None
+) -> dict[uuid.UUID, int]:
+    """Sellable units per variant right now: on_hand minus unexpired active holds, never below 0.
+
+    Uses the reservations table (not balances.reserved) so a hold that has expired but has not
+    been swept yet no longer reduces what is shown."""
+    return {
+        vid: totals["available"]
+        for vid, totals in stock_totals(session, variant_ids, now=now).items()
+    }
 
 
 def availability_label(fulfilment_mode: str, available: int) -> str:

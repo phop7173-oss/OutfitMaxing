@@ -117,20 +117,26 @@ def test_unknown_sku_and_location(api):
 
 def test_public_availability_labels_follow_stock_without_exact_numbers(api, db_session):
     code = published_variant(api)
-    assert public_label(api, code) == "out_of_stock"  # visible, but not available
+    # Public gate: priced but with no available stock, the product is
+    # hidden entirely (detail 404, absent from the listing) rather than
+    # shown as out_of_stock.
+    assert api.get(f"/catalog/products/{code}").status_code == 404
+    assert api.get("/catalog/products").json()["total"] == 0
     receive(api, "INV-1", 10)
     assert public_label(api, code) == "in_stock"
 
     variant = inventory_service.get_variant_by_sku(db_session, "INV-1")
     inventory_service.reserve_stock(db_session, variant.id, 7, ttl_minutes=15)
     assert public_label(api, code) == "low_stock"
-    inventory_service.reserve_stock(db_session, variant.id, 3, ttl_minutes=15)
-    assert public_label(api, code) == "out_of_stock"
 
     public_text = api.get(f"/catalog/products/{code}").text
     assert "on_hand" not in public_text and "reserved" not in public_text
-    listing = api.get("/catalog/products").json()
-    assert listing["total"] == 1  # an out-of-stock variant stays visible
+    assert api.get("/catalog/products").json()["total"] == 1
+
+    # Reserving the last units drops available to zero: hidden again.
+    inventory_service.reserve_stock(db_session, variant.id, 3, ttl_minutes=15)
+    assert api.get(f"/catalog/products/{code}").status_code == 404
+    assert api.get("/catalog/products").json()["total"] == 0
 
 
 def test_preorder_products_are_never_shown_as_in_stock(api):
