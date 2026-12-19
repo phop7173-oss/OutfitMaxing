@@ -120,3 +120,21 @@ def pytest_runtest_logreport(report):
 def pytest_collection_finish(session):
     if os.getenv("GITHUB_ACTIONS"):
         os.write(1, f"::warning title=pytest diag::collected {len(session.items)} tests\n".encode())
+
+
+_DIAG = {"passed": 0, "failed": 0, "skipped": 0, "error": 0, "last": ""}
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _DIAG["last"] = nodeid
+
+
+def pytest_runtest_logreport(report):
+    if report.when == "call":
+        _DIAG[report.outcome] = _DIAG.get(report.outcome, 0) + 1
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if os.getenv("GITHUB_ACTIONS"):
+        msg = f"exit={exitstatus} counts={_DIAG}"
+        os.write(1, f"::warning title=pytest diag finish::{msg}\n".encode())
