@@ -542,3 +542,123 @@ def commit_reservation(
     )
     session.commit()
     return reservation
+
+
+# ---- transactional reservation helpers (orders) ---------------------------------------------
+# reserve_stock / release_reservation / commit_reservation above each own a
+# transaction, which cannot reserve several order lines atomically. The
+# helpers below never commit: the caller (orders service) owns one
+# transaction for the whole order and rolls back on any error.
+def expire_due_for_variants(
+    session: Session, variant_ids: list[uuid.UUID], *, now: datetime
+) -> int:
+    """Release expired holds on these variants, without committing."""
+    return sum(_expire_due(session, now=now, variant_id=vid) for vid in variant_ids)
+
+
+def reserve_in_transaction(
+    session: Session,
+    variant: ProductVariant,
+    location: InventoryLocation,
+    quantity: int,
+    *,
+    expires_at: datetime,
+    reference_type: str | None = None,
+    reference_id: str | None = None,
+) -> InventoryReservation:
+    """Atomically hold stock inside the caller's transaction.
+
+    The check and the hold are one UPDATE, so concurrent checkouts can
+    never both take the last unit. Raises InsufficientStockError (caller
+    rolls back) when available stock is short or no balance row exists.
+    """
+    result = session.execute(
+        update(InventoryBalance)
+        .where(
+            InventoryBalance.variant_id == variant.id,
+            InventoryBalance.location_id == location.id,
+            InventoryBalance.on_hand - InventoryBalance.reserved >= quantity,
+        )
+        .values(reserved=InventoryBalance.reserved + quantity)
+    )
+    if result.rowcount != 1:
+        raise InsufficientStockError("Not enough stock available")
+    reservation = InventoryReservation(
+        variant_id=variant.id,
+        location_id=location.id,
+        quantity=quantity,
+        status="ACTIVE",
+        expires_at=expires_at,
+        reference_type=reference_type,
+        reference_id=reference_id,
+    )
+    session.add(reservation)
+    session.flush()  # populate reservation.id for the movement row / order item
+    _add_movement(session, reservation, reason="RESERVE", delta_reserved=quantity)
+    return reservation
+
+
+def _lock_reservation_row(
+    session: Session, reservation_id: uuid.UUID
+) -> InventoryReservation | None:
+    return session.execute(
+        select(InventoryReservation)
+        .where(InventoryReservation.id == reservation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one_or_none()
+
+
+def release_in_transaction(
+    session: Session,
+    reservation_id: uuid.UUID,
+    *,
+    now: datetime,
+    expired: bool = False,
+) -> None:
+    """Give a hold back inside the caller's transaction. Idempotent:
+    already released/expired/committed holds are left untouched."""
+    reservation = _lock_reservation_row(session, reservation_id)
+    if reservation is None or reservation.status != "ACTIVE":
+        return
+    status, reason = ("EXPIRED", "EXPIRE") if expired else ("RELEASED", "RELEASE")
+    _release_hold(session, reservation, status, reason, now)
+
+
+def commit_in_transaction(
+    session: Session, reservation_id: uuid.UUID, *, now: datetime
+) -> None:
+    """Turn a hold into a real on-hand deduction (order shipped), inside
+    the caller's transaction. Idempotent once committed; a hold that was
+    released/expired first is a conflict -- the stock may have been resold."""
+    reservation = _lock_reservation_row(session, reservation_id)
+    if reservation is None:
+        raise ConflictError("Stock reservation is missing for this order")
+    if reservation.status == "COMMITTED":
+        return
+    if reservation.status != "ACTIVE":
+        raise ConflictError("Stock reservation is no longer active for this order")
+    result = session.execute(
+        update(InventoryBalance)
+        .where(
+            InventoryBalance.variant_id == reservation.variant_id,
+            InventoryBalance.location_id == reservation.location_id,
+            InventoryBalance.reserved >= reservation.quantity,
+            InventoryBalance.on_hand >= reservation.quantity,
+        )
+        .values(
+            on_hand=InventoryBalance.on_hand - reservation.quantity,
+            reserved=InventoryBalance.reserved - reservation.quantity,
+        )
+    )
+    if result.rowcount != 1:
+        raise RuntimeError("inventory invariant violated: commit without matching stock")
+    reservation.status = "COMMITTED"
+    reservation.resolved_at = now
+    _add_movement(
+        session,
+        reservation,
+        reason="COMMIT",
+        delta_on_hand=-reservation.quantity,
+        delta_reserved=-reservation.quantity,
+    )
