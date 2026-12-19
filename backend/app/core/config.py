@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     # Unset means the admin API is disabled.
     admin_api_key: SecretStr | None = None
 
+    # Staff auth (docs/AUTH.md). Cookie is Secure automatically in production.
+    auth_cookie_name: str = "om_staff_session"
+    auth_session_ttl_hours: int = Field(default=12, ge=1, le=24 * 30)
+
+    # Browser origins allowed to call the API with credentials (comma-separated).
+    # Production must set this to the real storefront/admin origin(s).
+    cors_allowed_origins: str = "http://localhost:3000"
+
     # AI provider abstraction (provider implementation arrives in Phase 4).
     ai_provider: str = "gemini"
     ai_model: str | None = None
@@ -79,6 +87,10 @@ class Settings(BaseSettings):
             )
         return self
 
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_allowed_origins.split(",") if o.strip()]
+
     def secret_values(self) -> list[str]:
         """Exact secret values to redact from logs (best-effort, see app/core/logging.py)."""
         values: list[str] = []
@@ -103,3 +115,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+

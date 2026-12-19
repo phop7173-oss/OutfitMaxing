@@ -1,0 +1,57 @@
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #6b6b6b;
+  --line: #e5e5e5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 28px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--bg); z-index: 10;
+}
+.logo { font-weight: 700; letter-spacing: 0.18em; font-size: 15px; }
+.nav { display: flex; gap: 22px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.lang-toggle { display: flex; gap: 6px; font-size: 13px; }
+.lang-toggle button {
+  border: 1px solid var(--line); background: none; padding: 4px 10px;
+  cursor: pointer; font: inherit;
+}
+.lang-toggle button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.hero { padding: 72px 28px 40px; max-width: 1100px; margin: 0 auto; }
+.hero h1 { font-size: clamp(34px, 6vw, 64px); font-weight: 600; letter-spacing: 0.04em; margin: 0 0 12px; }
+.hero p { color: var(--muted); max-width: 560px; line-height: 1.6; }
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 28px 20px; padding: 24px 28px 72px; max-width: 1100px; margin: 0 auto;
+}
+.card .thumb {
+  aspect-ratio: 3 / 4; background: #f4f4f4; display: flex;
+  align-items: center; justify-content: center; color: var(--muted);
+  font-size: 12px; letter-spacing: 0.1em; overflow: hidden;
+}
+.card .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.card h3 { font-size: 14px; font-weight: 500; margin: 12px 0 4px; }
+.card .meta { font-size: 13px; color: var(--muted); }
+.empty { padding: 24px 28px 72px; max-width: 1100px; margin: 0 auto; color: var(--muted); }
+.login-wrap { max-width: 380px; margin: 72px auto; padding: 0 24px; }
+.login-wrap h1 { font-size: 24px; letter-spacing: 0.06em; }
+.login-wrap label { display: block; font-size: 13px; margin: 18px 0 6px; }
+.login-wrap input {
+  width: 100%; padding: 12px; border: 1px solid var(--line); font: inherit;
+}
+.login-wrap button[type="submit"] {
+  width: 100%; margin-top: 24px; padding: 13px; border: 0;
+  background: var(--fg); color: var(--bg); font: inherit;
+  letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+}
+.error { color: #b00020; font-size: 14px; margin-top: 14px; }
+.footer { border-top: 1px solid var(--line); padding: 24px 28px; color: var(--muted); font-size: 13px; }

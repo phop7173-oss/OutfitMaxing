@@ -45,6 +45,11 @@ class UnauthorizedError(AppError):
     code = "unauthorized"
 
 
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"
