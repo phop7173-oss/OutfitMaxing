@@ -108,15 +108,6 @@ def make_committed_variant(_db_engine):
                 conn.execute(text(statement), {"slug": slug, "sku": sku})
 
 
-def pytest_runtest_logreport(report):
-    # TEMPORARY CI diagnostic: surface failures as GitHub Actions annotations
-    # (job logs are not readable through our tooling). Remove once CI is green.
-    if report.failed and os.getenv("GITHUB_ACTIONS"):
-        detail = str(report.longrepr)[:1500].replace("%", "%25").replace("\r", "%0D")
-        detail = detail.replace("\n", "%0A")
-        os.write(1, f"::error title=pytest failure::{report.nodeid} {detail}\n".encode())
-
-
 def pytest_collection_finish(session):
     if os.getenv("GITHUB_ACTIONS"):
         os.write(1, f"::warning title=pytest diag::collected {len(session.items)} tests\n".encode())
@@ -132,9 +123,25 @@ def pytest_runtest_logstart(nodeid, location):
 def pytest_runtest_logreport(report):
     if report.when == "call":
         _DIAG[report.outcome] = _DIAG.get(report.outcome, 0) + 1
+    if report.failed and os.getenv("GITHUB_ACTIONS"):
+        detail = str(report.longrepr)[:1200].replace("%", "%25").replace("\n", "%0A")
+        os.write(1, f"::error title=pytest failure::{report.nodeid} {detail}\n".encode())
 
 
 def pytest_sessionfinish(session, exitstatus):
     if os.getenv("GITHUB_ACTIONS"):
         msg = f"exit={exitstatus} counts={_DIAG}"
         os.write(1, f"::warning title=pytest diag finish::{msg}\n".encode())
+
+
+def pytest_internalerror(excrepr, excinfo):
+    if os.getenv("GITHUB_ACTIONS"):
+        detail = str(excrepr)[:1200].replace("%", "%25").replace("\n", "%0A")
+        os.write(1, f"::error title=pytest internal::{detail}\n".encode())
+
+
+def pytest_runtest_protocol(item, nextitem):
+    if os.getenv("GITHUB_ACTIONS") and _DIAG.get("proto", 0) < 3:
+        _DIAG["proto"] = _DIAG.get("proto", 0) + 1
+        os.write(1, f"::warning title=pytest proto::{item.nodeid}\n".encode())
+    return None
