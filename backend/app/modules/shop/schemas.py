@@ -28,10 +28,11 @@ from app.modules.products.schemas import (
 # Wizard image: an https:// URL, or a same-origin path served by the
 # frontend (seeded covers like /products/tee.jpg, /logo.png). A single
 # leading slash only -- //host and /\host are protocol-relative URLs, and
-# schemes such as javascript:/data: never match.
+# schemes such as javascript:/data: never match. No lookahead: pydantic's
+# Rust regex engine does not support it (SchemaError at import time).
 ImageUrl = Annotated[
     str,
-    StringConstraints(max_length=2048, pattern=r"^(?:https://\S+|/(?![/\\])\S+)$"),
+    StringConstraints(max_length=2048, pattern=r"^(?:https://\S+|/[^/\\\s]\S*)$"),
 ]
 
 # Target on-hand quantity for one variant at the default ("main") location.
