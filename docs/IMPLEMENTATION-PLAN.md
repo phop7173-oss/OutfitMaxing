@@ -64,3 +64,13 @@ Table `offers` (migration 0002), price endpoints, publishing and public visibili
 
 ## Phase 3 task 2b: stock and reservations (delivered, pending verification)
 Tables `inventory_locations` (seeded with "main"), `inventory_balances`, `inventory_reservations`, `inventory_movements` (migration 0003); atomic reservation with expiry, release, commit, admin stock endpoints, public availability labels; concurrency tests (last item, 40 buyers, simultaneous commits, expiry race). Details: docs/INVENTORY.md. Next: 2c preorders (supplier capacity, sourcing requests), then the order and checkout engine, which will call the reservation service.
+
+## Staff auth + frontend scaffold (in progress, draft PR)
+Owner-approved 2026-12-19, ahead of the old Phase 6: staff accounts with
+Owner/Cashier/Warehouse roles, Argon2id passwords, httpOnly cookie sessions,
+audit log (migration 0004, docs/AUTH.md), plus a Next.js frontend scaffold
+(storefront shell on the public catalog API, staff login page). The interim
+`X-Admin-Key` still guards existing catalog/inventory admin endpoints during
+the transition and is deprecated for new endpoints. Next: migrate admin
+endpoints to role guards, admin dashboard/Add Product wizard, then
+customers/checkout/orders and payments.
