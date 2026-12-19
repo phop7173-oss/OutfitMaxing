@@ -166,3 +166,9 @@ def pytest_runtestloop(session):
     if os.getenv("GITHUB_ACTIONS"):
         os.write(1, f"::warning title=pytest diag loop::done {result}\n".encode())
     return result
+
+
+def pytest_collectreport(report):
+    if report.failed and os.getenv("GITHUB_ACTIONS"):
+        detail = str(report.longrepr)[:1500].replace("%", "%25").replace("\n", "%0A")
+        os.write(1, f"::error title=pytest collect::{report.nodeid} {detail}\n".encode())
