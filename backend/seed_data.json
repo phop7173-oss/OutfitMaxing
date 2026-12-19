@@ -1,0 +1,1611 @@
+{
+  "seed_version": "2026-12-19",
+  "source": "OutfitMaxing sourced product research, 2026-12-19 (original 1688 listings / exact-offer mirrors). Source-only product information: no invented stock, sizes or colours; quantity 0 for every product/variant. Owner-approved provisional prices (40% margin, basis in each product's attributes.provisional_price) are set for 9 products; the other 5 stay price_mmk null with the missing fact in attributes.price_status. Seeded products stay hidden until the owner sets quantity (and publishes) in Admin.",
+  "products": [
+    {
+      "seed_key": "outfitmaxing-2026-12-19-t2",
+      "source_code": "T2",
+      "name": "Oversized letter-print cotton tee",
+      "category_slug": "tops",
+      "category_name": "Tops",
+      "description": "Loose-fit short-sleeve tee with letter print, round neck and dropped shoulders. Main composition stated as cotton (percentage not stated); mid-length 65-80cm.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-t2",
+        "source_code": "T2",
+        "source_note": "Source listing attributes via exact-offer mirror, 2026-12-19. Photo shows white only; that is not an evidenced colour list.",
+        "evidence_gaps": [
+          "Colour list not stated",
+          "Size list and size chart not stated",
+          "Cotton percentage not stated"
+        ],
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 15949,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 26600,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/tee-letter-print.jpg",
+          "color": null,
+          "alt_text": "Oversized letter-print cotton tee",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": null,
+          "color": null,
+          "extra": {
+            "note": "Sizes and colours not stated in source; single placeholder variant. Confirm via buying agent/sample before publishing."
+          },
+          "price_mmk": 26600,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-b3",
+      "source_code": "B3",
+      "name": "Pleated long skirt",
+      "category_slug": "bottoms",
+      "category_name": "Bottoms",
+      "description": "H-line floor-length pleated skirt with elastic waist.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-b3",
+        "source_code": "B3",
+        "source_note": "Colours/sizes from exact-offer mirror attributes, 2026-12-19. Flower colour names are our translation of the Chinese colour names. Cover photo shows Black plaid.",
+        "evidence_gaps": [
+          "No photos for Black flower, Blue flower or Green flower (name-only variants)",
+          "Material/composition not reliably stated",
+          "No cm size chart",
+          "Price not seeded: Packed-weight conflict: 150-300 g scenarios vs listed 1 kg; landed cost cannot be calculated reliably."
+        ],
+        "gender": "women",
+        "price_status": {
+          "status": "unpriced",
+          "missing_fact": "Packed-weight conflict: 150-300 g scenarios vs listed 1 kg; landed cost cannot be calculated reliably.",
+          "note": "No provisional price seeded; set price in Admin once the missing fact is verified."
+        }
+      },
+      "price_mmk": null,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/pleated-long-skirt.jpg",
+          "color": "Black plaid",
+          "alt_text": "Pleated long skirt",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "M",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "2XL",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "3XL",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "4XL",
+          "color": "Black plaid",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "2XL",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "3XL",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "4XL",
+          "color": "Black flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "2XL",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "3XL",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "4XL",
+          "color": "Blue flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "2XL",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "3XL",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "4XL",
+          "color": "Green flower",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-s1",
+      "source_code": "S1",
+      "name": "White thick-sole sneaker",
+      "category_slug": "shoes",
+      "category_name": "Shoes",
+      "description": "White lace-up sneaker with thick platform sole, round toe, synthetic-leather upper, EVA insole and rubber sole.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-s1",
+        "source_code": "S1",
+        "source_note": "Specs from indexed listing crawl, Nov 2026. Heel/sole height figures conflict in the source and are not published.",
+        "evidence_gaps": [
+          "No cm size chart",
+          "Sole height conflict in source - not published"
+        ],
+        "gender": "women",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 36500,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 60800,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/white-thick-sole-sneaker.jpg",
+          "color": "White",
+          "alt_text": "White thick-sole sneaker",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "35",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "White",
+          "extra": {},
+          "price_mmk": 60800,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-s2",
+      "source_code": "S2",
+      "name": "Flat square-toe Mary Jane",
+      "category_slug": "shoes",
+      "category_name": "Shoes",
+      "description": "Flat Mary Jane with square toe, shallow opening, buckle strap with pearl detail, PU upper and rubber sole. Low heel 1-3cm.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-s2",
+        "source_code": "S2",
+        "source_note": "Specs from indexed listing crawl, Nov 2026. Cover photo shows Black.",
+        "evidence_gaps": [
+          "No photo for Brown (name-only variants)",
+          "No cm size chart"
+        ],
+        "gender": "women",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 37229,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 62000,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/mary-jane.jpg",
+          "color": "Black",
+          "alt_text": "Flat square-toe Mary Jane",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "35",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "35",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Brown",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": 62000,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-s3",
+      "source_code": "S3",
+      "name": "Platform loafer",
+      "category_slug": "shoes",
+      "category_name": "Shoes",
+      "description": "Slip-on platform loafer with round toe, PU upper and foamed-rubber sole. Black-upgraded variant is described in the source banner as softer/more comfortable; nothing else is stated about the difference.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-s3",
+        "source_code": "S3",
+        "source_note": "Specs from indexed listing crawl, Nov 2026. Heel-height figures conflict in the source and are not published.",
+        "evidence_gaps": [
+          "No cm size chart",
+          "Heel height conflict in source - not published",
+          "Black-upgraded size run not separately evidenced"
+        ],
+        "gender": "women",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 50920,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 84900,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/platform-loafer.jpg",
+          "color": "Black",
+          "alt_text": "Platform loafer",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "35",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "35",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Black-upgraded",
+          "extra": {
+            "size_run_evidence": "not separately evidenced for upgraded variant"
+          },
+          "price_mmk": 84900,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-a1",
+      "source_code": "A1",
+      "name": "Hair claw clip",
+      "category_slug": "accessories",
+      "category_name": "Accessories",
+      "description": "Large matte claw clip in PS plastic with rubber-paint finish, card-packed. Eight shapes in three colours; length varies by shape (9-11.5cm, printed on each variant photo).",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-a1",
+        "source_code": "A1",
+        "source_note": "All 24 shape x colour variants and lengths evidenced from listing variant selector and variant photos, 2026-12-19.",
+        "evidence_gaps": [
+          "Clip width/height per shape not stated"
+        ],
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 1971,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 3300,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/hair-claw-clip.jpg",
+          "color": null,
+          "alt_text": "Hair claw clip",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "Cross · 11cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Cross",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Cross · 11cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Cross",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Cross · 11cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Cross",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Square · 10.5cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Square",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Square · 10.5cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Square",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Square · 10.5cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Square",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Dragon-bone · 11cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Dragon-bone",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Dragon-bone · 11cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Dragon-bone",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Dragon-bone · 11cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Dragon-bone",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Wavy · 10.5cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Wavy",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Wavy · 10.5cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Wavy",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Wavy · 10.5cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Wavy",
+            "length": "10.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Chain · 11cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Chain",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Chain · 11cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Chain",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Chain · 11cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Chain",
+            "length": "11cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Five-circle · 10cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Five-circle",
+            "length": "10cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Five-circle · 10cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Five-circle",
+            "length": "10cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Five-circle · 10cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Five-circle",
+            "length": "10cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Straight · 11.5cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Straight",
+            "length": "11.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Straight · 11.5cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Straight",
+            "length": "11.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Straight · 11.5cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Straight",
+            "length": "11.5cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Semicircle · 9cm",
+          "color": "Light coffee",
+          "extra": {
+            "shape": "Semicircle",
+            "length": "9cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Semicircle · 9cm",
+          "color": "Dark coffee",
+          "extra": {
+            "shape": "Semicircle",
+            "length": "9cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        },
+        {
+          "size": "Semicircle · 9cm",
+          "color": "Black",
+          "extra": {
+            "shape": "Semicircle",
+            "length": "9cm"
+          },
+          "price_mmk": 3300,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-a2",
+      "source_code": "A2",
+      "name": "Square pearl brooch",
+      "category_slug": "accessories",
+      "category_name": "Accessories",
+      "description": "Retro square brooch with pearl accents, alloy with electroplated finish. One size; dimensions not stated.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-a2",
+        "source_code": "A2",
+        "source_note": "Colours/material from listing attributes, Nov 2026 crawl. Gem/pearl material not stated, so no material claim is made for the stones.",
+        "evidence_gaps": [
+          "Dimensions not stated",
+          "Gem/pearl material not stated"
+        ],
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 2275,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 3800,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/brooch.jpg",
+          "color": null,
+          "alt_text": "Square pearl brooch",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": null,
+          "color": "Red",
+          "extra": {
+            "note": "One size; dimensions not stated."
+          },
+          "price_mmk": 3800,
+          "quantity": 0
+        },
+        {
+          "size": null,
+          "color": "Blue",
+          "extra": {
+            "note": "One size; dimensions not stated."
+          },
+          "price_mmk": 3800,
+          "quantity": 0
+        },
+        {
+          "size": null,
+          "color": "Green",
+          "extra": {
+            "note": "One size; dimensions not stated."
+          },
+          "price_mmk": 3800,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-a3",
+      "source_code": "A3",
+      "name": "Metal waist chain",
+      "category_slug": "accessories",
+      "category_name": "Accessories",
+      "description": "Gold-colour carved metal waist chain in zinc alloy with lobster clasp and extender chain, width 2-4cm. Adjustable per the source title; adjustment range not stated.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-a3",
+        "source_code": "A3",
+        "source_note": "Specs from listing attributes, Nov 2026 crawl. Length figures conflict in the source (110 vs 115cm) and neither is published. Cover photo carries a faint supplier watermark from the original.",
+        "evidence_gaps": [
+          "Length conflict in source - not published",
+          "Stone material not stated",
+          "Adjustment range not stated"
+        ],
+        "gender": "women",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 6436,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 10700,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/waist-chain.jpg",
+          "color": "Gold",
+          "alt_text": "Metal waist chain",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": null,
+          "color": "Gold",
+          "extra": {
+            "note": "Length not published: source figures conflict."
+          },
+          "price_mmk": 10700,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p1",
+      "source_code": "P1",
+      "name": "Wide-leg sweatpants",
+      "category_slug": "bottoms",
+      "category_name": "Bottoms",
+      "description": "Loose straight wide-leg floor-length sweatpants, mid-waist, button-front closure.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p1",
+        "source_code": "P1",
+        "source_note": "Black colourway with sizes S-2XL evidenced 2026-12-19. Cover photo shows a beige/tan colourway whose name is not stated in the source, so the cover is not labelled with a colour.",
+        "evidence_gaps": [
+          "Full colour list not found",
+          "Photographed colourway name not stated",
+          "No size chart",
+          "Material not stated",
+          "Price not seeded: CNY price missing; landed cost cannot be calculated."
+        ],
+        "gender": "unisex",
+        "price_status": {
+          "status": "unpriced",
+          "missing_fact": "CNY price missing; landed cost cannot be calculated.",
+          "note": "No provisional price seeded; set price in Admin once the missing fact is verified."
+        }
+      },
+      "price_mmk": null,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/wide-leg-sweatpants.jpg",
+          "color": null,
+          "alt_text": "Wide-leg sweatpants",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "S",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "2XL",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p2",
+      "source_code": "P2",
+      "name": "Men's glossy slip-on shoes",
+      "category_slug": "shoes",
+      "category_name": "Shoes",
+      "description": "Men's glossy slip-on shoes with thick sole and round toe, PU upper and rubber sole.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p2",
+        "source_code": "P2",
+        "source_note": "Glossy black colourway and sizes 39-43 evidenced 2026-12-19; other colours not stated. Source title says leather shoes but the spec field says PU upper; PU is what is published.",
+        "evidence_gaps": [
+          "Other colours not stated",
+          "No cm size chart"
+        ],
+        "gender": "men",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 52450,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 87400,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/mens-glossy-slip-ons.jpg",
+          "color": "Glossy black",
+          "alt_text": "Men's glossy slip-on shoes",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "39",
+          "color": "Glossy black",
+          "extra": {},
+          "price_mmk": 87400,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Glossy black",
+          "extra": {},
+          "price_mmk": 87400,
+          "quantity": 0
+        },
+        {
+          "size": "41",
+          "color": "Glossy black",
+          "extra": {},
+          "price_mmk": 87400,
+          "quantity": 0
+        },
+        {
+          "size": "42",
+          "color": "Glossy black",
+          "extra": {},
+          "price_mmk": 87400,
+          "quantity": 0
+        },
+        {
+          "size": "43",
+          "color": "Glossy black",
+          "extra": {},
+          "price_mmk": 87400,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p3",
+      "source_code": "P3",
+      "name": "Men's stretch long-sleeved shirt",
+      "category_slug": "tops",
+      "category_name": "Tops",
+      "description": "Men's loose long-sleeved shirt with turn-down collar in four-way stretch fabric; breathable and machine washable per source attributes. Composition not stated.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p3",
+        "source_code": "P3",
+        "source_note": "Pure white colourway with sizes S-XXL evidenced from the source size table, 2026-12-19. Cover photo shows a black colourway whose name is not text-evidenced, so the cover is not labelled with a colour.",
+        "evidence_gaps": [
+          "Other colour names not stated (source overlay claims 5 colours)",
+          "XXXL appears only in photo overlay - unverified, not seeded",
+          "Material composition not stated",
+          "No size chart"
+        ],
+        "gender": "men",
+        "provisional_price": {
+          "status": "provisional",
+          "margin_percent": 40,
+          "landed_basis_mmk": 27970,
+          "basis": "reported CNY x810 + packed kg x25000, /0.60, rounded 100; excludes domestic freight/agent fee/packaging",
+          "note": "Re-check after agent verification; owner price change clears provisional mark"
+        }
+      },
+      "price_mmk": 46600,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/mens-stretch-shirt.jpg",
+          "color": null,
+          "alt_text": "Men's stretch long-sleeved shirt",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "S",
+          "color": "Pure white",
+          "extra": {},
+          "price_mmk": 46600,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Pure white",
+          "extra": {},
+          "price_mmk": 46600,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Pure white",
+          "extra": {},
+          "price_mmk": 46600,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Pure white",
+          "extra": {},
+          "price_mmk": 46600,
+          "quantity": 0
+        },
+        {
+          "size": "XXL",
+          "color": "Pure white",
+          "extra": {},
+          "price_mmk": 46600,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p4",
+      "source_code": "P4",
+      "name": "Men's zip Henley knit",
+      "category_slug": "tops",
+      "category_name": "Tops",
+      "description": "Men's loose half-high-neck half-zip Henley knit, long sleeve, breathable per source attributes. Composition not stated.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p4",
+        "source_code": "P4",
+        "source_note": "Source attributes via exact-offer mirror, 2026-12-19. Photo shows a cream/off-white colourway; that is not an evidenced colour list.",
+        "evidence_gaps": [
+          "Colour list not stated",
+          "Size list and size chart not stated",
+          "Material composition not stated",
+          "Price not seeded: CNY price missing; landed cost cannot be calculated."
+        ],
+        "gender": "men",
+        "price_status": {
+          "status": "unpriced",
+          "missing_fact": "CNY price missing; landed cost cannot be calculated.",
+          "note": "No provisional price seeded; set price in Admin once the missing fact is verified."
+        }
+      },
+      "price_mmk": null,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/mens-zip-henley-knit.jpg",
+          "color": null,
+          "alt_text": "Men's zip Henley knit",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": null,
+          "color": null,
+          "extra": {
+            "note": "Sizes and colours not stated in source; single placeholder variant. Confirm via buying agent/sample before publishing."
+          },
+          "price_mmk": null,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p5",
+      "source_code": "P5",
+      "name": "Men's washed wide-leg jeans",
+      "category_slug": "bottoms",
+      "category_name": "Bottoms",
+      "description": "Men's retro washed wide-leg jeans, loose straight leg, mid-waist with zip fly. Denim with cotton main composition (percentage not stated). Source size chart: length 98-107cm across S-XXXL, 1-3cm tolerance.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p5",
+        "source_code": "P5",
+        "source_note": "Colours and sizes evidenced 2026-12-19. Cover photo shows Retro blue. A template brand name printed on the source size chart is not used as this product's brand.",
+        "evidence_gaps": [
+          "Cotton percentage not stated",
+          "Packed weight conflict in source - confirm before pricing",
+          "Price not seeded: Packed-weight conflict (450 g vs 1.0 kg) and 1688 CNY price not stated; landed cost cannot be calculated."
+        ],
+        "gender": "men",
+        "price_status": {
+          "status": "unpriced",
+          "missing_fact": "Packed-weight conflict (450 g vs 1.0 kg) and 1688 CNY price not stated; landed cost cannot be calculated.",
+          "note": "No provisional price seeded; set price in Admin once the missing fact is verified."
+        }
+      },
+      "price_mmk": null,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/mens-washed-wide-leg-jeans.jpg",
+          "color": "Retro blue",
+          "alt_text": "Men's washed wide-leg jeans",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "S",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXL",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXXL",
+          "color": "Medium blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "S",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXL",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXXL",
+          "color": "Retro blue",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "S",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "M",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "L",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XL",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXL",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "XXXL",
+          "color": "Black",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        }
+      ]
+    },
+    {
+      "seed_key": "outfitmaxing-2026-12-19-p6",
+      "source_code": "P6",
+      "name": "Women's soft-sole slip-on shoes",
+      "category_slug": "shoes",
+      "category_name": "Shoes",
+      "description": "Women's soft-sole slip-on shoes, half-covered, thin sole, round toe, synthetic-leather upper, low heel 1-3cm.",
+      "brand": null,
+      "status": "DRAFT",
+      "fulfilment_mode": "STOCK",
+      "attributes": {
+        "seed_key": "outfitmaxing-2026-12-19-p6",
+        "source_code": "P6",
+        "source_note": "Colours/sizes evidenced 2026-12-19. Cover photo shows Camel. The source title uses a third-party brand name for this style; it is not used here and the product must not be marketed under that name.",
+        "evidence_gaps": [
+          "No photo for Coffee (name-only variants)",
+          "No cm size chart",
+          "Sole/insole/lining materials not stated",
+          "Confirm insole/packaging marks via agent/sample before listing",
+          "Price not seeded: True packed weight missing (listed 10 kg is a placeholder); landed cost cannot be calculated."
+        ],
+        "gender": "women",
+        "price_status": {
+          "status": "unpriced",
+          "missing_fact": "True packed weight missing (listed 10 kg is a placeholder); landed cost cannot be calculated.",
+          "note": "No provisional price seeded; set price in Admin once the missing fact is verified."
+        }
+      },
+      "price_mmk": null,
+      "quantity": 0,
+      "images": [
+        {
+          "url": "/products/womens-soft-sole-slip-ons.jpg",
+          "color": "Camel",
+          "alt_text": "Women's soft-sole slip-on shoes",
+          "sort_order": 0
+        }
+      ],
+      "variants": [
+        {
+          "size": "36",
+          "color": "Camel",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Camel",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Camel",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Camel",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Camel",
+          "extra": {},
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "36",
+          "color": "Coffee",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "37",
+          "color": "Coffee",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "38",
+          "color": "Coffee",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "39",
+          "color": "Coffee",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        },
+        {
+          "size": "40",
+          "color": "Coffee",
+          "extra": {
+            "photo_status": "name_only"
+          },
+          "price_mmk": null,
+          "quantity": 0
+        }
+      ]
+    }
+  ]
+}
