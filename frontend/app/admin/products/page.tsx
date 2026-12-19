@@ -27,6 +27,41 @@ export function completenessOf(p: Product): Completeness {
   };
 }
 
+/** Admin-only price notes from seed attributes (never in public responses). */
+function PriceNotes({ p }: { p: Product }) {
+  const provisional = p.attributes?.provisional_price;
+  const priceStatus = p.attributes?.price_status;
+  if (!provisional && !priceStatus) return null;
+  const landed = provisional?.landed_basis_mmk;
+  const title = provisional
+    ? [
+        landed !== undefined ? `Landed basis: ${formatMmk(landed)}` : null,
+        provisional.margin_percent !== undefined
+          ? `${provisional.margin_percent}% margin`
+          : null,
+        provisional.basis,
+        provisional.note,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined;
+  return (
+    <>
+      {provisional && (
+        <span className="badge badge-hidden" title={title}>
+          Provisional price
+          {landed !== undefined ? ` · landed ${formatMmk(landed)}` : ""}
+        </span>
+      )}
+      {priceStatus && (
+        <div className="meta" style={{ flexBasis: "100%" }} title={priceStatus.note}>
+          Unpriced{priceStatus.missing_fact ? ` — ${priceStatus.missing_fact}` : ""}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Check({ ok, label }: { ok: boolean; label: string }) {
   return <span className={`check${ok ? " check-ok" : " check-missing"}`}>{ok ? "✓" : "✗"} {label}</span>;
 }
@@ -75,6 +110,7 @@ export default function AdminProductsPage() {
                   <span className={`badge${c.visible ? " badge-visible" : " badge-hidden"}`}>
                     {c.visible ? "Visible" : "Hidden"}
                   </span>
+                  <PriceNotes p={p} />
                 </div>
                 {c.missing.length > 0 && (
                   <div className="meta">Missing: {c.missing.join(", ")}</div>

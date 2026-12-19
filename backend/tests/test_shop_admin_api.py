@@ -360,3 +360,18 @@ def test_dashboard_counts(db_client, db_session):
     assert after["variants_total"] - before["variants_total"] == 4
     assert after["low_stock_variants"] - before["low_stock_variants"] == 1
     assert after["out_of_stock_variants"] - before["out_of_stock_variants"] == 2
+
+
+def test_shop_admin_keeps_provisional_price_attributes(db_client, db_session):
+    # Public catalog strips these (see test_catalog_api); /admin/shop must not.
+    login(db_client, db_session, "owner")
+    attributes = {
+        "provisional_price": {"status": "provisional", "landed_basis_mmk": 15_949},
+        "price_status": {"status": "unpriced", "missing_fact": "packed weight"},
+    }
+    created = create_product(db_client, attributes=attributes)
+    assert created["attributes"] == attributes
+    detail = db_client.get(f"/admin/shop/products/{created['public_code']}").json()
+    assert detail["attributes"] == attributes
+    listing = db_client.get("/admin/shop/products").json()
+    assert listing[0]["attributes"] == attributes

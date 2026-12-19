@@ -44,6 +44,26 @@ export interface Completeness {
   missing: string[];
 }
 
+/** Admin-only seed notes in attributes; stripped from public responses. */
+export interface ProvisionalPrice {
+  status?: string;
+  margin_percent?: number;
+  landed_basis_mmk?: number;
+  basis?: string;
+  note?: string;
+}
+
+export interface PriceStatus {
+  status?: string;
+  missing_fact?: string;
+  note?: string;
+}
+
+export type ProductAttributes = Record<string, unknown> & {
+  provisional_price?: ProvisionalPrice;
+  price_status?: PriceStatus;
+};
+
 export interface Product {
   public_code: string;
   name: string;
@@ -53,7 +73,7 @@ export interface Product {
   category_name: string;
   fulfilment_mode: string;
   status: string;
-  attributes?: Record<string, unknown>;
+  attributes?: ProductAttributes;
   variants: Variant[];
   images: ProductImage[];
   completeness?: Completeness;

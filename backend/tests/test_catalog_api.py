@@ -204,3 +204,45 @@ def test_public_responses_do_not_expose_internal_ids(api):
     product = api.get(f"/catalog/products/{code}").json()
     assert set(category) == {"name", "slug", "parent_slug", "sort_order"}
     assert "id" not in product and all("id" not in v for v in product["variants"])
+
+
+def test_public_attributes_strip_admin_only_seed_notes(api):
+    create_category(api)
+    attributes = {
+        "gender": "women",
+        "seed_key": "outfitmaxing-2026-12-19-t2",
+        "source_code": "T2",
+        "source_note": "1688 listing, reported price",
+        "evidence_gaps": ["packed weight unverified"],
+        "provisional_price": {"status": "provisional", "landed_basis_mmk": 15_949},
+        "price_status": {"status": "unpriced", "missing_fact": "packed weight"},
+    }
+    r = api.post(
+        "/admin/catalog/products",
+        json={
+            "name": "Seeded Tee",
+            "category_slug": "sneakers",
+            "fulfilment_mode": "STOCK",
+            "attributes": attributes,
+        },
+        headers=H,
+    )
+    assert r.status_code == 201, r.text
+    code = r.json()["public_code"]
+    assert r.json()["attributes"] == attributes  # admin create keeps everything
+    create_variant(api, code, "T2-001")
+    set_price(api, "T2-001", 26_600)
+    receive_stock(api, "T2-001")
+    api.patch(f"/admin/catalog/products/{code}", json={"status": "ACTIVE"}, headers=H)
+
+    admin_only = {
+        "provisional_price", "price_status", "seed_key",
+        "source_code", "source_note", "evidence_gaps",
+    }  # fmt: skip
+    detail = api.get(f"/catalog/products/{code}").json()
+    listing = api.get("/catalog/products").json()["items"][0]
+    for public in (detail, listing):
+        assert not (admin_only & public["attributes"].keys())
+        assert public["attributes"] == {"gender": "women"}
+    admin = api.get(f"/admin/catalog/products/{code}", headers=H).json()
+    assert admin["attributes"] == attributes
