@@ -106,3 +106,12 @@ def make_committed_variant(_db_engine):
         for slug, sku in created:
             for statement in statements:
                 conn.execute(text(statement), {"slug": slug, "sku": sku})
+
+
+def pytest_runtest_logreport(report):
+    # TEMPORARY CI diagnostic: surface failures as GitHub Actions annotations
+    # (job logs are not readable through our tooling). Remove once CI is green.
+    if report.failed and os.getenv("GITHUB_ACTIONS"):
+        detail = str(report.longrepr)[:1500].replace("%", "%25").replace("\r", "%0D")
+        detail = detail.replace("\n", "%0A")
+        os.write(2, f"::error title=pytest failure::{report.nodeid} {detail}\n".encode())
