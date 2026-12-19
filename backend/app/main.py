@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, catalog, health, inventory
+from app.api import auth, catalog, health, inventory, shop_admin
 from app.core.config import get_settings
 from app.core.exceptions import internal_error_response, register_exception_handlers
 from app.core.logging import configure_logging, request_id_var
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.public_router)
     app.include_router(catalog.admin_router)
     app.include_router(inventory.admin_router)
+    app.include_router(shop_admin.router)
     logging.getLogger(__name__).info("app_started", extra={"fields": {"env": settings.app_env}})
     return app
 

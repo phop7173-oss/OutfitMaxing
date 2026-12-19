@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import ConflictError, NotFoundError, UnprocessableError
+from app.modules.inventory import service as inventory_service
 from app.modules.products import service
 from app.modules.products.models import Offer
 from app.modules.products.schemas import (
@@ -155,6 +156,8 @@ def test_product_disappears_publicly_when_its_price_is_cancelled(db_session):
     product = new_product(db_session)
     code = product.public_code
     priced = offer(db_session)
+    # Public gate: a priced STOCK variant also needs available stock.
+    inventory_service.receive_stock(db_session, "OF-1", 10, note="test stock")
     service.update_product(db_session, code, ProductUpdate(status="ACTIVE"))
     _, total = service.list_public_products(
         db_session, category_slug="sneakers", q=None, limit=20, offset=0

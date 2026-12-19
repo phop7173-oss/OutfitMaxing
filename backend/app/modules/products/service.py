@@ -9,6 +9,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError, UnprocessableError
+from app.modules.inventory import service as inventory_service
+from app.modules.inventory.models import (
+    InventoryBalance,
+    InventoryLocation,
+    InventoryReservation,
+)
 from app.modules.products.models import (
     Offer,
     Product,
@@ -55,7 +61,11 @@ def is_excluded_category(name: str, slug: str) -> bool:
     return bool(tokens & EXCLUDED_TERMS)
 
 
-def _commit(session: Session, what: str) -> None:
+def commit_or_conflict(session: Session, what: str) -> None:
+    """Commit, translating a uniqueness/integrity clash into a 409.
+
+    Shared with the shop wizard service, which builds a whole product in one
+    transaction and commits through here."""
     try:
         session.commit()
     except IntegrityError as exc:
@@ -64,6 +74,16 @@ def _commit(session: Session, what: str) -> None:
         name = getattr(diag, "constraint_name", None)
         message = CONFLICT_MESSAGES.get(name, f"{what} conflicts with an existing record")
         raise ConflictError(message) from exc
+
+
+def _commit(session: Session, what: str) -> None:
+    commit_or_conflict(session, what)
+
+
+def generate_public_code(session: Session) -> str:
+    """Next readable product code, e.g. OM-P-000123 (sequence-backed)."""
+    number = session.execute(select(product_code_seq.next_value())).scalar_one()
+    return f"OM-P-{number:06d}"
 
 
 def _category_by_slug(session: Session, slug: str) -> ProductCategory:
@@ -158,8 +178,7 @@ def list_categories(session: Session) -> list[ProductCategory]:
 # ---- products -------------------------------------------------------------------------------
 def create_product(session: Session, data: ProductCreate) -> Product:
     category = _category_by_slug(session, data.category_slug)
-    number = session.execute(select(product_code_seq.next_value())).scalar_one()
-    code = f"OM-P-{number:06d}"
+    code = generate_public_code(session)
     session.add(
         Product(
             public_code=code,
@@ -176,11 +195,37 @@ def create_product(session: Session, data: ProductCreate) -> Product:
     return _require_product(session, code)
 
 
+def is_publicly_visible(
+    product: Product,
+    prices: dict[uuid.UUID, Offer],
+    available: dict[uuid.UUID, int],
+) -> bool:
+    """The public gate, given precomputed current prices and available stock.
+
+    A product is visible only when it is ACTIVE and at least one active
+    variant both has a current price and can actually be bought. For STOCK
+    products that means available quantity > 0 on that same variant, so a
+    priced-but-out-of-stock product is hidden entirely (not shown as
+    out_of_stock). PREORDER products hold no physical stock and are labelled
+    "preorder" (see inventory availability_label), so a priced active
+    variant is enough for them, with or without stock."""
+    if product.status != "ACTIVE":
+        return False
+    for variant in product.variants:
+        if not variant.is_active or variant.id not in prices:
+            continue
+        if product.fulfilment_mode == "PREORDER" or available.get(variant.id, 0) > 0:
+            return True
+    return False
+
+
 def get_product(session: Session, code: str, *, public: bool) -> Product:
     product = _require_product(session, code)
     if public:
         active_ids = [v.id for v in product.variants if v.is_active]
-        if product.status != "ACTIVE" or not current_prices(session, active_ids):
+        prices = current_prices(session, active_ids)
+        available = inventory_service.available_quantities(session, active_ids)
+        if not is_publicly_visible(product, prices, available):
             raise NotFoundError("Product not found")
     return product
 
@@ -218,17 +263,46 @@ def update_product(session: Session, code: str, data: ProductUpdate) -> Product:
 def list_public_products(
     session: Session, *, category_slug: str | None, q: str | None, limit: int, offset: int
 ) -> tuple[list[Product], int]:
-    priced_variant_exists = (
+    # Public gate (see is_publicly_visible): ACTIVE, plus an active variant
+    # with a current price that can be bought -- available > 0 for STOCK,
+    # any priced variant for PREORDER. Availability mirrors
+    # inventory.available_quantities: on_hand at active locations minus
+    # unexpired active holds.
+    now = _now()
+    on_hand = (
+        select(func.coalesce(func.sum(InventoryBalance.on_hand), 0))
+        .join(InventoryLocation, InventoryLocation.id == InventoryBalance.location_id)
+        .where(
+            InventoryBalance.variant_id == ProductVariant.id,
+            InventoryLocation.is_active.is_(True),
+        )
+        .correlate(ProductVariant)
+        .scalar_subquery()
+    )
+    held = (
+        select(func.coalesce(func.sum(InventoryReservation.quantity), 0))
+        .join(InventoryLocation, InventoryLocation.id == InventoryReservation.location_id)
+        .where(
+            InventoryReservation.variant_id == ProductVariant.id,
+            InventoryReservation.status == "ACTIVE",
+            InventoryReservation.expires_at > now,
+            InventoryLocation.is_active.is_(True),
+        )
+        .correlate(ProductVariant)
+        .scalar_subquery()
+    )
+    buyable_variant_exists = (
         select(ProductVariant.id)
         .join(Offer, Offer.variant_id == ProductVariant.id)
         .where(
             ProductVariant.product_id == Product.id,
             ProductVariant.is_active.is_(True),
-            *_current_offer_conditions(_now()),
+            *_current_offer_conditions(now),
+            or_(Product.fulfilment_mode == "PREORDER", on_hand - held > 0),
         )
         .exists()
     )
-    conditions = [Product.status == "ACTIVE", priced_variant_exists]
+    conditions = [Product.status == "ACTIVE", buyable_variant_exists]
     if category_slug:
         conditions.append(ProductCategory.slug == category_slug)
     if q:

@@ -33,6 +33,25 @@ admin_router = APIRouter(
 )
 Db = Annotated[Session, Depends(get_db)]
 
+# Seed/sourcing notes kept in products.attributes for Admin only: the
+# provisional price and its landed-cost basis, why a product is unpriced,
+# and where the listing came from. Never expose these publicly; the admin
+# views (here and /admin/shop) return the full attributes.
+ADMIN_ONLY_ATTRIBUTE_KEYS = frozenset(
+    {
+        "provisional_price",
+        "price_status",
+        "seed_key",
+        "source_code",
+        "source_note",
+        "evidence_gaps",
+    }
+)
+
+
+def public_attributes(attributes: dict) -> dict:
+    return {k: v for k, v in attributes.items() if k not in ADMIN_ONLY_ATTRIBUTE_KEYS}
+
 
 def category_out(c: ProductCategory) -> CategoryOut:
     return CategoryOut(
@@ -75,7 +94,7 @@ def product_out(
         category_name=p.category.name,
         fulfilment_mode=p.fulfilment_mode,
         status=p.status,
-        attributes=p.attributes,
+        attributes=public_attributes(p.attributes) if public else p.attributes,
         variants=[
             VariantOut(
                 sku=v.sku,

@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import ConflictError, NotFoundError, UnprocessableError
+from app.modules.inventory import service as inventory_service
 from app.modules.products import service
 from app.modules.products.models import ProductImage
 from app.modules.products.schemas import (
@@ -190,6 +191,8 @@ def publish(db, name, sku, category="sneakers", **kw):
     code = make_product(db, category=category, name=name, **kw).public_code
     add_variant(db, code, sku, size="42")
     price(db, sku)
+    # Public gate: STOCK products also need available stock to be listed.
+    inventory_service.receive_stock(db, sku, 10, note="test stock")
     set_status(db, code, "ACTIVE")
     return code
 
