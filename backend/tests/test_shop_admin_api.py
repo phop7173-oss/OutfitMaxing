@@ -320,14 +320,14 @@ def test_adjust_delta_set_reason_required_and_movement_logged(db_client, db_sess
     assert unknown.status_code == 404
 
     movements = db_session.scalars(
-        select(InventoryMovement)
-        .where(InventoryMovement.reason == "ADJUST")
-        .order_by(InventoryMovement.created_at)
+        select(InventoryMovement).where(InventoryMovement.reason == "ADJUST")
     ).all()
-    assert [(m.delta_on_hand, m.note) for m in movements] == [
+    # created_at is the transaction timestamp, identical for both rows in
+    # this rolled-back test transaction, so compare as a set, not in order.
+    assert {(m.delta_on_hand, m.note) for m in movements} == {
         (-4, "damaged in storage"),
         (6, "recount"),
-    ]
+    }
     grouped = db_client.get("/admin/shop/inventory").json()
     entry = next(p for p in grouped if p["public_code"] == product["public_code"])
     variant = next(v for v in entry["variants"] if v["sku"] == sku)
@@ -362,6 +362,7 @@ def test_dashboard_counts(db_client, db_session):
     assert after["out_of_stock_variants"] - before["out_of_stock_variants"] == 2
 
 
+@pytest.mark.db
 def test_shop_admin_keeps_provisional_price_attributes(db_client, db_session):
     # Public catalog strips these (see test_catalog_api); /admin/shop must not.
     login(db_client, db_session, "owner")
@@ -374,4 +375,5 @@ def test_shop_admin_keeps_provisional_price_attributes(db_client, db_session):
     detail = db_client.get(f"/admin/shop/products/{created['public_code']}").json()
     assert detail["attributes"] == attributes
     listing = db_client.get("/admin/shop/products").json()
-    assert listing[0]["attributes"] == attributes
+    entry = next(p for p in listing if p["public_code"] == created["public_code"])
+    assert entry["attributes"] == attributes
