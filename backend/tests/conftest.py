@@ -145,3 +145,24 @@ def pytest_runtest_protocol(item, nextitem):
         _DIAG["proto"] = _DIAG.get("proto", 0) + 1
         os.write(1, f"::warning title=pytest proto::{item.nodeid}\n".encode())
     return None
+
+
+def pytest_collection_modifyitems(session, config, items):
+    if os.getenv("GITHUB_ACTIONS"):
+        os.write(1, f"::warning title=pytest diag modify::{len(items)} items\n".encode())
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtestloop(session):
+    if os.getenv("GITHUB_ACTIONS"):
+        os.write(1, b"::warning title=pytest diag loop::start\n")
+    try:
+        result = yield
+    except BaseException as exc:  # noqa: BLE001 - diagnostic only
+        if os.getenv("GITHUB_ACTIONS"):
+            detail = repr(exc)[:800].replace("%", "%25").replace("\n", "%0A")
+            os.write(1, f"::error title=pytest diag loop exc::{detail}\n".encode())
+        raise
+    if os.getenv("GITHUB_ACTIONS"):
+        os.write(1, f"::warning title=pytest diag loop::done {result}\n".encode())
+    return result
