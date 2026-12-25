@@ -31,6 +31,7 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.models import StaffUser
 from app.modules.inventory import service as inventory_service
 from app.modules.inventory.models import InventoryLocation, InventoryReservation
+from app.modules.orders import mmqr
 from app.modules.orders.models import (
     Order,
     OrderEvent,
@@ -40,6 +41,7 @@ from app.modules.orders.models import (
     order_code_seq,
 )
 from app.modules.orders.schemas import (
+    AdminShopSettingsOut,
     OrderCreate,
     OrderDetailOut,
     OrderEventOut,
@@ -49,8 +51,8 @@ from app.modules.orders.schemas import (
     OrderTransitionIn,
     PaymentReferenceIn,
     PaymentVerifyIn,
+    PublicShopSettingsOut,
     ShopSettingsIn,
-    ShopSettingsOut,
 )
 from app.modules.products import service as catalog_service
 from app.modules.products.models import Product, ProductVariant
@@ -94,8 +96,10 @@ def _settings_row(session: Session) -> ShopSettings:
     return session.execute(select(ShopSettings).where(ShopSettings.id == 1)).scalar_one()
 
 
-def _settings_out(row: ShopSettings) -> ShopSettingsOut:
-    return ShopSettingsOut(
+def _public_settings_out(row: ShopSettings) -> PublicShopSettingsOut:
+    # Never includes mmqr_payload: the static merchant payload is
+    # admin-only (see AdminShopSettingsOut).
+    return PublicShopSettingsOut(
         delivery_fee_yangon_mmk=row.delivery_fee_yangon_mmk,
         delivery_fee_other_mmk=row.delivery_fee_other_mmk,
         free_delivery_threshold_mmk=row.free_delivery_threshold_mmk,
@@ -103,23 +107,48 @@ def _settings_out(row: ShopSettings) -> ShopSettingsOut:
         kbzpay_number=row.kbzpay_number,
         wavepay_display_name=row.wavepay_display_name,
         wavepay_number=row.wavepay_number,
+        mmqr_enabled=row.mmqr_enabled,
+        mmqr_display_name=row.mmqr_display_name,
         cod_enabled=row.cod_enabled,
         cod_areas_note=row.cod_areas_note,
         reservation_expiry_hours=row.reservation_expiry_hours,
     )
 
 
-def get_settings(session: Session) -> ShopSettingsOut:
+def _admin_settings_out(row: ShopSettings) -> AdminShopSettingsOut:
+    return AdminShopSettingsOut(
+        **_public_settings_out(row).model_dump(), mmqr_payload=row.mmqr_payload
+    )
+
+
+def get_public_settings(session: Session) -> PublicShopSettingsOut:
     row = _settings_row(session)
     session.commit()  # persist the safety-net row if it was just created
-    return _settings_out(row)
+    return _public_settings_out(row)
+
+
+def get_admin_settings(session: Session) -> AdminShopSettingsOut:
+    row = _settings_row(session)
+    session.commit()  # persist the safety-net row if it was just created
+    return _admin_settings_out(row)
 
 
 def update_settings(
     session: Session, data: ShopSettingsIn, actor: StaffUser
-) -> ShopSettingsOut:
+) -> AdminShopSettingsOut:
     """Owner-only (enforced at the API). Full replacement, audit-logged.
-    Payment numbers are deliberately kept out of the audit details."""
+    Payment numbers and the MMQR payload are deliberately kept out of the
+    audit details."""
+    if data.mmqr_payload:
+        try:
+            mmqr.validate_static_payload(data.mmqr_payload)
+        except ValueError as exc:
+            raise UnprocessableError(f"Invalid MMQR payload: {exc}") from exc
+    if data.mmqr_enabled and not data.mmqr_payload:
+        raise UnprocessableError(
+            "MMQR cannot be enabled without a merchant payload; "
+            "paste the static MMQR payload from your bank/wallet first"
+        )
     row = _settings_row(session)
     for field in ShopSettingsIn.model_fields:
         setattr(row, field, getattr(data, field))
@@ -134,11 +163,12 @@ def update_settings(
             "delivery_fee_other_mmk": data.delivery_fee_other_mmk,
             "free_delivery_threshold_mmk": data.free_delivery_threshold_mmk,
             "cod_enabled": data.cod_enabled,
+            "mmqr_enabled": data.mmqr_enabled,
             "reservation_expiry_hours": data.reservation_expiry_hours,
         },
     )
     session.commit()
-    return _settings_out(row)
+    return _admin_settings_out(row)
 
 
 def delivery_fee(settings: ShopSettings, city: str, subtotal_mmk: int) -> int:
@@ -218,18 +248,48 @@ def _summary_out(order: Order) -> OrderSummaryOut:
     )
 
 
-def _detail_out(order: Order) -> OrderDetailOut:
+def _detail_out(order: Order, mmqr_payload: str | None = None) -> OrderDetailOut:
     return OrderDetailOut(
         **_summary_out(order).model_dump(),
         events=[
             OrderEventOut(status=e.status, note=e.note, created_at=e.created_at)
             for e in order.events
         ],
+        mmqr_payload=mmqr_payload,
     )
 
 
-def _detail(session: Session, code: str) -> OrderDetailOut:
-    return _detail_out(_require_order(session, code))
+def _public_mmqr_payload(session: Session, order: Order) -> str | None:
+    """Dynamic MMQR payload for the customer who placed/tracks this order.
+
+    Only while an MMQR order still awaits payment/review. Derived from the
+    current settings payload, so if the owner later removes or corrupts it
+    this returns None instead of crashing (the customer can still pay by
+    another method / contact the shop). Disabling MMQR stops new MMQR
+    checkouts but does not strand an already-placed order: while a payload
+    is stored, its QR keeps showing.
+    """
+    if order.payment_method != "mmqr" or order.status not in EXPIRABLE_STATUSES:
+        return None
+    settings = session.execute(
+        select(ShopSettings).where(ShopSettings.id == 1)
+    ).scalar_one_or_none()
+    if settings is None or not settings.mmqr_payload:
+        return None
+    try:
+        return mmqr.build_dynamic_payload(
+            settings.mmqr_payload, order.total_mmk, order.order_code
+        )
+    except ValueError:
+        return None
+
+
+def _detail(session: Session, code: str, *, public: bool = False) -> OrderDetailOut:
+    """Order detail. ``public=True`` (checkout/tracking/payment-reference)
+    populates ``mmqr_payload``; admin responses always leave it null."""
+    order = _require_order(session, code)
+    payload = _public_mmqr_payload(session, order) if public else None
+    return _detail_out(order, payload)
 
 
 def _add_event(
@@ -360,14 +420,29 @@ def create_order(session: Session, data: OrderCreate) -> OrderDetailOut:
             session.commit()
         else:
             session.rollback()
-        return _detail(session, existing_code)
+        return _detail(session, existing_code, public=True)
 
     if data.payment_method == "cod" and data.payment_reference:
-        raise UnprocessableError("payment_reference is only for KBZPay/WavePay orders")
+        raise UnprocessableError(
+            "payment_reference is only for KBZPay/WavePay/MMQR orders"
+        )
     settings = _settings_row(session)
     if data.payment_method == "cod" and not settings.cod_enabled:
         session.rollback()
         raise UnprocessableError("Cash on Delivery is not available right now")
+    if data.payment_method == "mmqr":
+        # Unlike KBZPay/WavePay display numbers, MMQR has a server-side
+        # switch: never accept an MMQR order we cannot show a QR for.
+        if not settings.mmqr_enabled or not settings.mmqr_payload:
+            session.rollback()
+            raise UnprocessableError("MMQR payment is not available right now")
+        try:
+            mmqr.validate_static_payload(settings.mmqr_payload)
+        except ValueError:
+            session.rollback()
+            raise UnprocessableError(
+                "MMQR payment is not available right now"
+            ) from None
 
     # Merge duplicate SKUs, then validate every line against the public gate
     # (ACTIVE product + active variant + current price + stock available).
@@ -499,12 +574,12 @@ def create_order(session: Session, data: OrderCreate) -> OrderDetailOut:
             select(Order.order_code).where(Order.idempotency_key == data.idempotency_key)
         ).scalar_one_or_none()
         if winner is not None:
-            return _detail(session, winner)
+            return _detail(session, winner, public=True)
         raise ConflictError("Order conflicts with an existing record") from exc
     except Exception:
         session.rollback()
         raise
-    return _detail(session, code)
+    return _detail(session, code, public=True)
 
 
 def track_order(session: Session, data: OrderTrackIn) -> OrderDetailOut:
@@ -517,7 +592,7 @@ def track_order(session: Session, data: OrderTrackIn) -> OrderDetailOut:
         session.commit()
     else:
         session.rollback()
-    return _detail(session, data.order_code)
+    return _detail(session, data.order_code, public=True)
 
 
 def submit_payment_reference(
@@ -555,7 +630,7 @@ def submit_payment_reference(
     )
     _add_event(session, order, "payment_review", "Payment reference received for review")
     session.commit()
-    return _detail(session, data.order_code)
+    return _detail(session, data.order_code, public=True)
 
 
 # ---- admin ----------------------------------------------------------------------------------
@@ -647,7 +722,7 @@ def transition_order(
         if data.to_status == "confirmed" and order.status == "pending_payment":
             if order.payment_method != "cod":
                 raise UnprocessableError(
-                    "KBZPay/WavePay orders must be paid before confirmation"
+                    "KBZPay/WavePay/MMQR orders must be paid before confirmation"
                 )
         if data.to_status == "refund_pending" and order.payment_status != "paid":
             raise UnprocessableError("Only a paid order can enter refund; cancel it instead")

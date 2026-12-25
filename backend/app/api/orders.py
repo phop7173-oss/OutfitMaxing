@@ -1,9 +1,13 @@
 """Checkout/orders API: public shop settings + orders, staff order admin.
 
-Public: GET /shop/settings, POST /orders, /orders/track,
-/orders/payment-reference. Staff: /admin/shop/settings (owner writes) and
-/admin/shop/orders (any staff reads; transitions are role-checked in the
-service; payment verification is cashier/owner only, warehouse gets 403).
+Public: GET /shop/settings (never includes the static MMQR payload),
+POST /orders, /orders/track, /orders/payment-reference (public order
+detail carries the per-order dynamic ``mmqr_payload`` while an MMQR order
+awaits payment/review). Staff: /admin/shop/settings (owner writes; admin
+shape includes the static MMQR payload) and /admin/shop/orders (any staff
+reads; transitions are role-checked in the service; payment verification
+is cashier/owner only, warehouse gets 403; admin order responses never
+carry ``mmqr_payload``).
 """
 
 from typing import Annotated
@@ -16,6 +20,7 @@ from app.database.session import get_db
 from app.modules.auth.models import StaffUser
 from app.modules.orders import service
 from app.modules.orders.schemas import (
+    AdminShopSettingsOut,
     OrderCreate,
     OrderDetailOut,
     OrderStatus,
@@ -24,8 +29,8 @@ from app.modules.orders.schemas import (
     OrderTransitionIn,
     PaymentReferenceIn,
     PaymentVerifyIn,
+    PublicShopSettingsOut,
     ShopSettingsIn,
-    ShopSettingsOut,
 )
 
 public_router = APIRouter(tags=["orders"])
@@ -36,8 +41,8 @@ CashierOrOwner = Annotated[StaffUser, Depends(require_cashier_or_owner)]
 
 
 @public_router.get("/shop/settings")
-def public_settings(db: Db) -> ShopSettingsOut:
-    return service.get_settings(db)
+def public_settings(db: Db) -> PublicShopSettingsOut:
+    return service.get_public_settings(db)
 
 
 @public_router.post("/orders", status_code=201)
@@ -56,12 +61,12 @@ def submit_payment_reference(data: PaymentReferenceIn, db: Db) -> OrderDetailOut
 
 
 @admin_router.get("/settings")
-def admin_settings(user: CurrentStaff, db: Db) -> ShopSettingsOut:
-    return service.get_settings(db)
+def admin_settings(user: CurrentStaff, db: Db) -> AdminShopSettingsOut:
+    return service.get_admin_settings(db)
 
 
 @admin_router.put("/settings")
-def update_settings(data: ShopSettingsIn, user: Owner, db: Db) -> ShopSettingsOut:
+def update_settings(data: ShopSettingsIn, user: Owner, db: Db) -> AdminShopSettingsOut:
     return service.update_settings(db, data, user)
 
 

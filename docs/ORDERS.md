@@ -1,13 +1,16 @@
 # OutfitMaxing — checkout, orders, manual payments
 
 Status: orders increment (backend). Checkout creates real orders against
-variant inventory; payment is Cash on Delivery or manual KBZPay/WavePay
-verification. There is **no KBZPay/WavePay API integration and none should
-be faked** — the customer submits a transaction reference, staff check the
-money actually arrived in the shop account, and only then is the order
-marked paid. A reference (or, later, a screenshot) alone never approves a
-payment. Screenshot upload to a private R2 bucket is a later increment;
-this increment is reference-only.
+variant inventory; payment is Cash on Delivery or manual
+KBZPay/WavePay/MMQR verification. There is **no KBZPay/WavePay/MMQR API
+integration and none should be faked** — the customer submits a
+transaction reference, staff check the money actually arrived in the shop
+account, and only then is the order marked paid. A reference (or, later,
+a screenshot) alone never approves a payment. Screenshot upload to a
+private R2 bucket is a later increment; this increment is reference-only.
+MMQR adds a per-order dynamic QR (exact total + order code) the customer
+scans in their own bank/wallet app — see [MMQR](#mmqr) below; it does not
+change the manual-verification rule.
 
 ## API
 
@@ -15,10 +18,19 @@ Public (no login):
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /shop/settings` | Delivery fees, free-delivery threshold, KBZPay/WavePay display name+number, COD enabled + areas note, reservation expiry hours |
+| `GET /shop/settings` | Delivery fees, free-delivery threshold, KBZPay/WavePay display name+number, `mmqr_enabled` + `mmqr_display_name` (**never** the static `mmqr_payload`), COD enabled + areas note, reservation expiry hours |
 | `POST /orders` | Place an order → `201` order detail |
 | `POST /orders/track` | `{order_code, phone}` → order detail; wrong code or phone is the same generic `404` |
-| `POST /orders/payment-reference` | `{order_code, phone, payment_reference}` for a KBZPay/WavePay order still awaiting payment/review |
+| `POST /orders/payment-reference` | `{order_code, phone, payment_reference}` for a KBZPay/WavePay/MMQR order still awaiting payment/review |
+
+Public order detail (checkout, tracking, payment-reference responses)
+includes `mmqr_payload`: the per-order dynamic MMQR payload string while
+an `mmqr` order is `pending_payment`/`payment_review`, otherwise `null`.
+Admin order list/detail responses never populate it (detail returns
+`null`, list has no such field). Admin settings (`GET`/`PUT
+/admin/shop/settings`) are the only place the static payload is returned
+or accepted; `PUT` is a full replacement and must now also send
+`mmqr_enabled`, `mmqr_payload` and `mmqr_display_name`.
 
 Staff (session cookie, roles enforced on the backend):
 
@@ -59,7 +71,10 @@ Order codes are server-generated `OM-O-000123` (sequence-backed, like
   it. `total = subtotal + delivery fee`, computed server-side.
 - COD: rejected with `422` when `cod_enabled` is off in settings. A
   `payment_reference` on a COD order is rejected (`422`).
-- Initial status: COD → `pending_payment`; KBZPay/WavePay with a
+- MMQR: rejected with `422` unless `mmqr_enabled` is on **and** a valid
+  static payload is stored — the server never accepts an MMQR order it
+  cannot show a QR for.
+- Initial status: COD → `pending_payment`; KBZPay/WavePay/MMQR with a
   reference → `payment_review` (`payment_status=under_review`); without →
   `pending_payment` until the customer submits the reference.
 
@@ -86,7 +101,7 @@ paid / confirmed / delivered ─▶ refund_pending ─▶ refunded           del
 - `paid`, `pending_payment` and `payment_review` cannot be set through
   the generic transition endpoint (`422`) — only verification and
   customer reference submission move an order there. Invalid transitions
-  are `409`. KBZPay/WavePay orders cannot be confirmed before payment.
+  are `409`. KBZPay/WavePay/MMQR orders cannot be confirmed before payment.
   Only a paid order can enter `refund_pending` (cancel an unpaid one).
 - `cancelled` and `refunded` are terminal. Every status change writes an
   `order_events` row (shown on customer tracking); every admin action
@@ -127,20 +142,98 @@ paid / confirmed / delivered ─▶ refund_pending ─▶ refunded           del
   order and the restock is an inventory movement. A refund itself is
   still a manual transfer by staff; the system only records it.
 
+## MMQR
+
+MMQR is Myanmar's EMVCo merchant-presented QR standard: one QR that
+banking/wallet apps scan to pay a merchant. The shop needs a **merchant**
+MMQR issued by its bank/wallet provider — a personal account QR or a
+self-made QR image is not a substitute.
+
+### How it works here
+
+1. The owner pastes the shop's **static** merchant payload (the text
+   encoded in the issued QR) into Admin settings once, with a display
+   name, and enables MMQR. The backend validates it on save: EMV TLV
+   structure, tag `00=01`, a merchant account tag (26–51), currency
+   `53=104` (MMK), country `58=MM`, and a valid CRC16 (tag `63`).
+   Enabling MMQR without a payload, or saving an invalid payload, is
+   rejected with `422`. The static payload is admin-only: public
+   settings expose only `mmqr_enabled` + `mmqr_display_name`, and it is
+   kept out of audit-log details.
+2. At checkout with `payment_method="mmqr"`, the order is created as
+   usual (`pending_payment`, or `payment_review` if a reference was
+   already submitted). The checkout/tracking response carries
+   `mmqr_payload`: a **dynamic** payload derived from the static one —
+   point-of-initiation `01=12`, amount tag `54` = the exact order total
+   in whole MMK, additional-data tag `62` subtag `01` = the order code
+   (e.g. `OM-O-000123`), merchant name/city and all other tags preserved,
+   CRC recomputed. The frontend renders that string as a QR image; the
+   customer scans it in their own bank/wallet app, which pre-fills the
+   merchant, amount and reference.
+3. The customer then submits their transaction reference
+   (`POST /orders/payment-reference`) exactly like KBZPay/WavePay, and a
+   cashier/owner verifies the money actually arrived — **same amount,
+   same order-code reference** — in the real merchant account before
+   approving. Warehouse cannot verify (403). Reject returns the order to
+   `pending_payment` with a fresh reservation window, and the QR shows
+   again on tracking.
+
+Disabling MMQR stops new MMQR checkouts (`422`) but does not strand an
+already-placed order: while a payload is stored, its QR keeps showing on
+tracking. Removing the payload makes `mmqr_payload` return `null` (never
+an error) — the customer then needs another payment method or shop help.
+
+### Setup steps for the owner
+
+1. Apply for / obtain the shop's merchant MMQR from your bank or wallet
+   provider and confirm which account settlements land in.
+2. Get the payload **text**: if the provider only gives a QR image,
+   decode it with a trusted offline QR decoder and check the decoded
+   merchant name is the shop's. Do not paste bank passwords/OTPs
+   anywhere — the payload is just the QR's encoded text.
+3. In Admin settings, paste the payload, set the display name customers
+   should see, enable MMQR, save. A `422` means the payload was copied
+   incompletely or is not an MMK/MM merchant payload.
+4. Place a small test order, scan the checkout QR with a banking/wallet
+   app, and confirm the app shows the correct merchant name, exact
+   amount and order-code reference **before** paying. Pay it, submit the
+   reference, and verify it in Admin end-to-end before offering MMQR to
+   customers.
+
+### What MMQR here does not do
+
+- Generating the QR moves no money and confirms nothing. There is no
+  webhook or provider callback: **payment is confirmed only by staff
+  checking the merchant account**, exactly like KBZPay/WavePay. A
+  reference or screenshot alone never approves a payment.
+- `mmqrcodegenerator.com` (and similar sites) is only a QR **image
+  generator**: it turns text into a picture. It cannot receive payments,
+  hold a merchant account, verify a transaction, or settle money, and
+  it is not needed here — the backend builds the payload and the
+  frontend renders the image. Never enter bank credentials into such a
+  site.
+- Automatic payment confirmation would need a licensed MMQR
+  acquirer/payment provider with an API + webhook (and its fees,
+  onboarding and reconciliation rules). That is a later decision; until
+  then manual verification is the design, not a stopgap to fake around.
+
 ## Settings defaults are placeholders
 
 Migration 0005 seeds the singleton settings row with delivery fees `0`,
 no free-delivery threshold, no KBZPay/WavePay display details, **COD
-disabled**, and a 24-hour reservation window. These are safe placeholders,
+disabled**, and a 24-hour reservation window; migration 0006 adds MMQR
+**disabled** with no payload/display name. These are safe placeholders,
 not business decisions — the owner must set real values in Admin before
 launch. Note KBZPay/WavePay orders are accepted even before display
 numbers are set (the frontend should only offer configured methods);
-only COD has a server-side on/off switch.
+COD and MMQR have server-side on/off switches.
 
 ## Decisions still needed from the owner
 
 1. Delivery fees (Yangon / other) and the free-delivery threshold, if any.
 2. KBZPay and WavePay display name + number customers pay to.
+   MMQR: the merchant payload + display name from the bank/wallet, and
+   whether to enable it (see [MMQR](#mmqr) setup steps).
 3. COD: enabled or not, and which areas (the `cod_areas_note` text;
    area enforcement beyond the note is not built).
 4. Reservation expiry hours (how long an unpaid order holds stock —

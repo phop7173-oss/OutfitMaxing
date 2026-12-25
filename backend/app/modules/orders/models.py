@@ -2,9 +2,12 @@
 
 Item rows snapshot everything the customer saw (name, colour, size, price,
 image) so later catalog edits never rewrite a placed order. Payments are
-manual (KBZPay/WavePay reference verified by staff against the real
-account); there is no payment-provider API. Shop settings is a singleton
-row (id = 1) the owner edits in Admin.
+manual (KBZPay/WavePay/MMQR reference verified by staff against the real
+account); there is no payment-provider API. For MMQR the shop's static
+merchant payload lives in shop settings and a per-order dynamic payload
+(exact total + order code) is derived from it at read time, never stored
+on the order. Shop settings is a singleton row (id = 1) the owner edits
+in Admin.
 """
 
 import uuid
@@ -46,7 +49,7 @@ ORDER_STATUSES = (
     "refund_pending",
     "refunded",
 )
-PAYMENT_METHODS = ("cod", "kbzpay", "wavepay")
+PAYMENT_METHODS = ("cod", "kbzpay", "wavepay", "mmqr")
 PAYMENT_STATUSES = ("unpaid", "under_review", "paid", "rejected", "refunded")
 
 
@@ -102,6 +105,14 @@ class ShopSettings(TimestampMixin, Base):
     kbzpay_number: Mapped[str | None] = mapped_column(String(30))
     wavepay_display_name: Mapped[str | None] = mapped_column(String(100))
     wavepay_number: Mapped[str | None] = mapped_column(String(30))
+    # MMQR: static merchant payload as issued by the bank/wallet. Admin-only
+    # (never in public settings); customers only ever see a per-order
+    # dynamic payload derived from it. See app/modules/orders/mmqr.py.
+    mmqr_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    mmqr_payload: Mapped[str | None] = mapped_column(Text)
+    mmqr_display_name: Mapped[str | None] = mapped_column(String(100))
     cod_enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
     )
@@ -144,7 +155,7 @@ class Order(TimestampMixin, Base):
     subtotal_mmk: Mapped[int] = mapped_column(BigInteger)
     delivery_fee_mmk: Mapped[int] = mapped_column(BigInteger)
     total_mmk: Mapped[int] = mapped_column(BigInteger)
-    # Latest customer-submitted KBZPay/WavePay reference (history in payments).
+    # Latest customer-submitted payment reference (history in payments).
     payment_reference: Mapped[str | None] = mapped_column(String(100))
     reservation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Recorded when a refund completes: did the returned stock go back on sale?

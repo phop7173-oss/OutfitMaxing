@@ -1,4 +1,4 @@
-"""Checkout/orders API: settings, COD + manual KBZPay/WavePay, fulfilment.
+"""Checkout/orders API: settings, COD + manual KBZPay/WavePay/MMQR, fulfilment.
 
 Real PostgreSQL, rolled back after each test (see conftest). Products are
 created through the shop wizard and staff sign in through /auth/login, so
@@ -17,6 +17,7 @@ from sqlalchemy import select, update
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import AuditLog
 from app.modules.inventory.models import InventoryReservation
+from app.modules.orders import mmqr
 from app.modules.orders.models import Order, Payment
 
 PASSWORD = "test-password-12345"
@@ -40,6 +41,9 @@ def settings_payload(**overrides):
         "kbzpay_number": "09123456789",
         "wavepay_display_name": "OutfitMaxing",
         "wavepay_number": "09123456789",
+        "mmqr_enabled": False,
+        "mmqr_payload": None,
+        "mmqr_display_name": None,
         "cod_enabled": True,
         "cod_areas_note": "Yangon only",
         "reservation_expiry_hours": 24,
@@ -136,8 +140,12 @@ def test_settings_public_shape_and_owner_only_put(db_client, db_session):
 
     public = db_client.get("/shop/settings")
     assert public.status_code == 200, public.text
-    assert public.json() == saved  # same shape public and admin
-    assert set(public.json()) == set(settings_payload())
+    # Public shape is the admin shape minus the static MMQR payload, which
+    # must never leak to the storefront.
+    assert "mmqr_payload" in saved
+    assert "mmqr_payload" not in public.json()
+    assert public.json() == {k: v for k, v in saved.items() if k != "mmqr_payload"}
+    assert set(public.json()) == set(settings_payload()) - {"mmqr_payload"}
 
     for role in ("cashier", "warehouse"):
         login(db_client, db_session, role)
@@ -491,3 +499,217 @@ def test_expired_reservation_auto_cancels_on_track_and_frees_stock(db_client, db
     assert "expired" in tracked.json()["events"][-1]["note"].lower()
     assert stock(db_client, sku) == (1, 0, 1)
     place_order(db_client, sku)  # the unit can sell again
+
+
+# ---- MMQR -----------------------------------------------------------------------------------
+def _with_crc(body):
+    body += "6304"
+    return body + f"{mmqr.crc16_ccitt(body):04X}"
+
+
+# Synthetic static merchant payload (not a real merchant): 00 format, 01
+# static, 26 merchant account, 53 MMK, 58 MM, 59 name, 60 city, 62 with an
+# old reference subtag 01 plus a subtag 05 that must be preserved.
+STATIC_MMQR_BODY = (
+    "000201"
+    "010211"
+    "26240008TESTGUID0108MERCHANT"
+    "5303104"
+    "5802MM"
+    "5912OUTFITMAXING"
+    "6006YANGON"
+    "62170106OLDREF0503ABC"
+)
+STATIC_MMQR_PAYLOAD = _with_crc(STATIC_MMQR_BODY)
+
+
+def _tags(payload):
+    return dict(mmqr.parse_tlv(payload))
+
+
+def test_mmqr_validate_static_payload_accepts_valid_and_rejects_bad_crc():
+    assert mmqr.crc16_ccitt("123456789") == 0x29B1  # CRC-16/CCITT-FALSE check value
+    mmqr.validate_static_payload(STATIC_MMQR_PAYLOAD)
+    mmqr.validate_static_payload(f"  {STATIC_MMQR_PAYLOAD}\n")  # paste whitespace
+    bad_crc = STATIC_MMQR_PAYLOAD[:-1] + ("0" if STATIC_MMQR_PAYLOAD[-1] != "0" else "1")
+    with pytest.raises(ValueError, match="CRC"):
+        mmqr.validate_static_payload(bad_crc)
+
+
+def test_mmqr_validate_rejects_wrong_currency_country_and_missing_merchant():
+    variants = [
+        STATIC_MMQR_BODY.replace("5303104", "5303840"),  # USD, not MMK
+        STATIC_MMQR_BODY.replace("5802MM", "5802TH"),  # not Myanmar
+        STATIC_MMQR_BODY.replace("26240008TESTGUID0108MERCHANT", ""),  # no merchant tag
+        STATIC_MMQR_BODY.replace("000201", "000202"),  # bad format indicator
+    ]
+    for body in variants:
+        with pytest.raises(ValueError):
+            mmqr.validate_static_payload(_with_crc(body))
+    with pytest.raises(ValueError, match="CRC tag 63"):
+        mmqr.validate_static_payload(STATIC_MMQR_PAYLOAD + "9902XX")  # 63 not last
+    with pytest.raises(ValueError):
+        mmqr.validate_static_payload("")
+
+
+def test_mmqr_dynamic_payload_sets_amount_reference_and_crc():
+    dynamic = mmqr.build_dynamic_payload(STATIC_MMQR_PAYLOAD, 13_000, "OM-O-000123")
+    fields = mmqr.parse_tlv(dynamic)
+    tags = _tags(dynamic)
+    assert tags["01"] == "12"  # dynamic point of initiation
+    assert tags["54"] == "13000"  # exact amount, whole kyat
+    assert tags["59"] == "OUTFITMAXING"  # merchant name preserved
+    assert tags["60"] == "YANGON"
+    assert tags["26"] == "0008TESTGUID0108MERCHANT"  # merchant account untouched
+    subtags = _tags(tags["62"])
+    assert subtags["01"] == "OM-O-000123"  # old reference replaced, not duplicated
+    assert subtags["05"] == "ABC"  # other subtags preserved
+    assert [tag for tag, _ in fields].count("62") == 1
+    assert fields[-1][0] == "63"
+    mmqr.validate_static_payload(dynamic)  # recomputed CRC + required tags valid
+
+
+def test_mmqr_build_normalises_duplicates_and_enforces_tag62_limit():
+    duplicated = _with_crc(
+        "00020101021101021126240008TESTGUID0108MERCHANT53031045404111154042222"
+        "5802MM5912OUTFITMAXING62100106OLDREF62070503ABC"
+    )
+    dynamic = mmqr.build_dynamic_payload(duplicated, 777, "REF-1")
+    field_tags = [tag for tag, _ in mmqr.parse_tlv(dynamic)]
+    assert field_tags.count("01") == field_tags.count("54") == field_tags.count("62") == 1
+    assert _tags(dynamic)["54"] == "777"
+    assert _tags(_tags(dynamic)["62"]) == {"01": "REF-1", "05": "ABC"}
+
+    # Existing tag 62 nearly full: adding the reference would pass 99 chars.
+    crowded = _with_crc(
+        "00020126240008TESTGUID0108MERCHANT53031045802MM62" + "95" + "0591" + "X" * 91
+    )
+    with pytest.raises(ValueError, match="99-character"):
+        mmqr.build_dynamic_payload(crowded, 100, "OM-O-000123")
+    with pytest.raises(ValueError):
+        mmqr.build_dynamic_payload(STATIC_MMQR_PAYLOAD, 0, "OM-O-000123")
+
+
+@pytest.mark.db
+def test_mmqr_checkout_rejected_when_disabled(db_client, db_session):
+    # Payload stored but MMQR switched off: still rejected, nothing reserved.
+    _code, sku = make_shop(
+        db_client,
+        db_session,
+        mmqr_enabled=False,
+        mmqr_payload=STATIC_MMQR_PAYLOAD,
+        mmqr_display_name="OutfitMaxing",
+    )
+    r = db_client.post("/orders", json=order_payload(sku, payment_method="mmqr"))
+    assert r.status_code == 422, r.text
+    assert stock(db_client, sku) == (5, 0, 5)
+
+
+@pytest.mark.db
+def test_mmqr_checkout_tracking_and_manual_verification_flow(db_client, db_session):
+    _code, sku = make_shop(
+        db_client,
+        db_session,
+        mmqr_enabled=True,
+        mmqr_payload=STATIC_MMQR_PAYLOAD,
+        mmqr_display_name="OutfitMaxing",
+    )
+    order = place_order(db_client, sku, payment_method="mmqr")
+    code = order["order_code"]
+    assert order["status"] == "pending_payment"
+    assert order["payment_status"] == "unpaid"
+    assert order["total_mmk"] == 13_000  # 10,000 + 3,000 Yangon fee
+    payload = order["mmqr_payload"]
+    assert payload
+    tags = _tags(payload)
+    assert tags["01"] == "12"
+    assert tags["54"] == str(order["total_mmk"])  # QR amount is the exact total
+    assert _tags(tags["62"])["01"] == code  # reference is the order code
+    mmqr.validate_static_payload(payload)
+
+    # Admin responses never carry the payload (owner is still signed in).
+    admin_detail = db_client.get(f"/admin/shop/orders/{code}")
+    assert admin_detail.json()["mmqr_payload"] is None
+    admin_list = db_client.get("/admin/shop/orders")
+    assert all("mmqr_payload" not in item for item in admin_list.json())
+
+    # Tracking with the right phone returns the same QR; wrong phone is 404.
+    tracked = db_client.post("/orders/track", json={"order_code": code, "phone": PHONE})
+    assert tracked.status_code == 200, tracked.text
+    assert tracked.json()["mmqr_payload"] == payload
+    wrong = db_client.post(
+        "/orders/track", json={"order_code": code, "phone": "09999999999"}
+    )
+    assert wrong.status_code == 404
+
+    # Customer pays in their banking app, submits the reference: review,
+    # QR still present while awaiting verification.
+    submitted = db_client.post(
+        "/orders/payment-reference",
+        json={"order_code": code, "phone": PHONE, "payment_reference": "MMQR-TXN-1"},
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["status"] == "payment_review"
+    assert submitted.json()["payment_status"] == "under_review"
+    assert submitted.json()["mmqr_payload"] == payload
+    payments = db_session.scalars(select(Payment)).all()
+    assert [(p.method, p.reference, p.status) for p in payments] == [
+        ("mmqr", "MMQR-TXN-1", "under_review")
+    ]
+
+    # Warehouse cannot verify; cashier approval marks it paid and the QR
+    # is no longer offered.
+    login(db_client, db_session, "warehouse")
+    r = db_client.post(f"/admin/shop/orders/{code}/payment/verify", json={"approve": True})
+    assert r.status_code == 403, r.text
+    login(db_client, db_session, "cashier")
+    r = db_client.post(f"/admin/shop/orders/{code}/payment/verify", json={"approve": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "paid"
+    assert r.json()["payment_status"] == "paid"
+    assert r.json()["mmqr_payload"] is None
+    tracked = db_client.post("/orders/track", json={"order_code": code, "phone": PHONE})
+    assert tracked.json()["mmqr_payload"] is None
+
+
+@pytest.mark.db
+def test_mmqr_public_settings_never_leak_payload(db_client, db_session):
+    login(db_client, db_session, "owner")
+    saved = put_settings(
+        db_client,
+        mmqr_enabled=True,
+        mmqr_payload=STATIC_MMQR_PAYLOAD,
+        mmqr_display_name="OutfitMaxing",
+    )
+    assert saved["mmqr_payload"] == STATIC_MMQR_PAYLOAD  # admin shape includes it
+
+    public = db_client.get("/shop/settings")
+    assert public.status_code == 200, public.text
+    assert public.json()["mmqr_enabled"] is True
+    assert public.json()["mmqr_display_name"] == "OutfitMaxing"
+    assert "mmqr_payload" not in public.json()
+    assert STATIC_MMQR_PAYLOAD not in public.text
+
+    audit = db_session.scalars(
+        select(AuditLog).where(AuditLog.action == "shop.settings.update")
+    ).all()
+    assert len(audit) == 1
+    assert STATIC_MMQR_PAYLOAD not in str(audit[0].details)  # never audit-logged
+
+
+@pytest.mark.db
+def test_mmqr_settings_update_rejects_invalid_payload_and_enable_without_payload(
+    db_client, db_session
+):
+    login(db_client, db_session, "owner")
+    bad_crc = STATIC_MMQR_PAYLOAD[:-1] + ("0" if STATIC_MMQR_PAYLOAD[-1] != "0" else "1")
+    for overrides in (
+        {"mmqr_enabled": True, "mmqr_payload": bad_crc},
+        {"mmqr_enabled": False, "mmqr_payload": "not-a-payload"},
+        {"mmqr_enabled": True, "mmqr_payload": None},
+        {"mmqr_enabled": True, "mmqr_payload": ""},  # blank form field = no payload
+    ):
+        r = db_client.put("/admin/shop/settings", json=settings_payload(**overrides))
+        assert r.status_code == 422, (overrides, r.text)
+    public = db_client.get("/shop/settings")
+    assert public.json()["mmqr_enabled"] is False  # nothing was saved

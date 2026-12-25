@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from app.modules.products.schemas import Sku
 
-PaymentMethod = Literal["cod", "kbzpay", "wavepay"]
+PaymentMethod = Literal["cod", "kbzpay", "wavepay", "mmqr"]
 OrderStatus = Literal[
     "pending_payment",
     "payment_review",
@@ -68,6 +68,12 @@ class ShopSettingsIn(_Input):
     kbzpay_number: Annotated[str, StringConstraints(max_length=30)] | None
     wavepay_display_name: Annotated[str, StringConstraints(max_length=100)] | None
     wavepay_number: Annotated[str, StringConstraints(max_length=30)] | None
+    mmqr_enabled: bool
+    # Static merchant MMQR payload (EMV text). Validated in the service;
+    # stored as pasted (outer whitespace stripped), never sent to the
+    # public settings endpoint.
+    mmqr_payload: Annotated[str, StringConstraints(max_length=1000)] | None
+    mmqr_display_name: Annotated[str, StringConstraints(max_length=100)] | None
     cod_enabled: bool
     cod_areas_note: Annotated[str, StringConstraints(max_length=500)] | None
     reservation_expiry_hours: Annotated[int, Field(strict=True, ge=1, le=168)]
@@ -77,6 +83,8 @@ class ShopSettingsIn(_Input):
         "kbzpay_number",
         "wavepay_display_name",
         "wavepay_number",
+        "mmqr_payload",
+        "mmqr_display_name",
         "cod_areas_note",
         mode="before",
     )
@@ -89,6 +97,8 @@ class ShopSettingsIn(_Input):
         "kbzpay_number",
         "wavepay_display_name",
         "wavepay_number",
+        "mmqr_payload",
+        "mmqr_display_name",
         "cod_areas_note",
         mode="after",
     )
@@ -97,7 +107,11 @@ class ShopSettingsIn(_Input):
         return value.strip() if value else None
 
 
-class ShopSettingsOut(BaseModel):
+class PublicShopSettingsOut(BaseModel):
+    """Storefront settings. Deliberately has no ``mmqr_payload`` field:
+    the static merchant payload is admin-only; the storefront only needs
+    to know MMQR is offered and what name to show."""
+
     delivery_fee_yangon_mmk: int
     delivery_fee_other_mmk: int
     free_delivery_threshold_mmk: int | None
@@ -105,9 +119,17 @@ class ShopSettingsOut(BaseModel):
     kbzpay_number: str | None
     wavepay_display_name: str | None
     wavepay_number: str | None
+    mmqr_enabled: bool
+    mmqr_display_name: str | None
     cod_enabled: bool
     cod_areas_note: str | None
     reservation_expiry_hours: int
+
+
+class AdminShopSettingsOut(PublicShopSettingsOut):
+    """Staff settings: public shape plus the static MMQR payload."""
+
+    mmqr_payload: str | None
 
 
 # ---- checkout / tracking --------------------------------------------------------------------
@@ -208,3 +230,9 @@ class OrderSummaryOut(BaseModel):
 
 class OrderDetailOut(OrderSummaryOut):
     events: list[OrderEventOut]
+    # Per-order dynamic MMQR payload (exact total, reference = order code)
+    # for the customer to scan. Populated only in public checkout /
+    # tracking / payment-reference responses while an MMQR order is
+    # pending_payment/payment_review; always null in admin responses and
+    # for other payment methods/statuses.
+    mmqr_payload: str | None = None
