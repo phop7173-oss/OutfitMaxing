@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchMe, logout, type StaffUser } from "../../lib/api";
-import { LanguageToggle } from "../../lib/i18n";
+import { LanguageToggle, useLang } from "../../lib/i18n";
 
 /** Admin shell: session check via GET /auth/me (cookie), role display,
  *  logout. The login page itself is exempt from the check. Backend enforces
@@ -12,6 +12,7 @@ import { LanguageToggle } from "../../lib/i18n";
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLang();
   const [user, setUser] = useState<StaffUser | null>(null);
   const [checked, setChecked] = useState(false);
   const isLogin = pathname === "/admin/login";
@@ -27,11 +28,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (!checked) return <p className="empty">…</p>;
 
   const links = [
-    { href: "/admin", label: "Dashboard" },
-    { href: "/admin/products", label: "Products" },
-    { href: "/admin/products/new", label: "Add product" },
-    { href: "/admin/inventory", label: "Inventory" },
+    { href: "/admin", label: "Dashboard", short: "Dash" },
+    { href: "/admin/products", label: "Products", short: "Products" },
+    { href: "/admin/products/new", label: "Add product", short: "Add" },
+    { href: "/admin/inventory", label: "Inventory", short: "Stock" },
+    { href: "/admin/orders", label: t("orders"), short: t("orders") },
+    { href: "/admin/settings", label: t("settings"), short: t("settings") },
   ];
+  // Longest matching href wins, so /admin/orders/<code> highlights Orders
+  // and /admin/products/new highlights Add product, not Products.
+  const activeHref = links
+    .filter((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <div className="admin-shell">
@@ -44,7 +52,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <nav className="admin-nav">
           {links.map((l) => (
             <Link key={l.href} href={l.href}
-              className={pathname === l.href ? "admin-nav-active" : ""}>
+              className={activeHref === l.href ? "admin-nav-active" : ""}>
               {l.label}
             </Link>
           ))}
@@ -63,8 +71,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <nav className="admin-bottom" aria-label="Admin">
         {links.map((l) => (
           <Link key={l.href} href={l.href}
-            className={pathname === l.href ? "admin-nav-active" : ""}>
-            {l.label.replace("Add product", "Add")}
+            className={activeHref === l.href ? "admin-nav-active" : ""}>
+            {l.short}
           </Link>
         ))}
       </nav>

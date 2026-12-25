@@ -249,6 +249,175 @@ export const adjustInventory = (body: {
     body: JSON.stringify(body),
   });
 
+// ---- shop settings + orders ----
+
+/** Public shop settings (GET /shop/settings). The MMQR merchant payload
+ *  is never exposed here — only whether MMQR is on and the display name. */
+export interface ShopSettings {
+  delivery_fee_yangon_mmk: number;
+  delivery_fee_other_mmk: number;
+  free_delivery_threshold_mmk: number | null;
+  kbzpay_display_name: string | null;
+  kbzpay_number: string | null;
+  wavepay_display_name: string | null;
+  wavepay_number: string | null;
+  cod_enabled: boolean;
+  cod_areas_note: string | null;
+  reservation_expiry_hours: number;
+  mmqr_enabled: boolean;
+  mmqr_display_name: string | null;
+}
+
+/** Admin shop settings (GET/PUT /admin/shop/settings): additionally the
+ *  static merchant MMQR payload the dynamic per-order QR is built from. */
+export interface AdminShopSettings extends ShopSettings {
+  mmqr_payload: string | null;
+}
+
+export type PaymentMethod = "cod" | "kbzpay" | "wavepay" | "mmqr";
+
+export type OrderStatus =
+  | "pending_payment" | "payment_review" | "paid" | "confirmed"
+  | "processing" | "packing" | "ready_for_dispatch" | "shipped"
+  | "delivered" | "cancelled" | "refund_pending" | "refunded";
+
+export interface OrderItem {
+  product_code: string;
+  product_name: string;
+  sku: string;
+  colour: string | null;
+  size: string | null;
+  unit_price_mmk: number;
+  quantity: number;
+  line_total_mmk: number;
+  image_url: string | null;
+}
+
+export interface OrderEvent {
+  status: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface OrderDetail {
+  order_code: string;
+  status: OrderStatus;
+  payment_status: string;
+  payment_method: PaymentMethod;
+  customer_name: string;
+  phone: string;
+  address: string;
+  city: string;
+  township: string;
+  instructions: string | null;
+  subtotal_mmk: number;
+  delivery_fee_mmk: number;
+  total_mmk: number;
+  items: OrderItem[];
+  payment_reference: string | null;
+  /** Dynamic MMQR EMV payload for the exact order total. Present on
+   *  public order responses (checkout create + tracking) while the order
+   *  is pending_payment / payment_review; null otherwise. */
+  mmqr_payload: string | null;
+  reservation_expires_at: string | null;
+  created_at: string;
+  events: OrderEvent[];
+}
+
+/** Row from GET /admin/shop/orders; the endpoint may return summaries or
+ *  full details, so only the fields the list renders are required here. */
+export interface AdminOrderSummary {
+  order_code: string;
+  status: OrderStatus;
+  payment_status?: string;
+  payment_method?: PaymentMethod;
+  customer_name?: string;
+  phone?: string;
+  city?: string;
+  township?: string;
+  total_mmk: number;
+  created_at?: string;
+}
+
+export interface CreateOrderPayload {
+  customer_name: string;
+  phone: string;
+  address: string;
+  city: string;
+  township: string;
+  instructions?: string;
+  payment_method: PaymentMethod;
+  payment_reference?: string;
+  items: { sku: string; quantity: number }[];
+  idempotency_key: string;
+}
+
+export const fetchShopSettings = () => request<ShopSettings>("/shop/settings");
+
+export const createOrder = (payload: CreateOrderPayload) =>
+  request<OrderDetail>("/orders", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const trackOrder = (order_code: string, phone: string) =>
+  request<OrderDetail>("/orders/track", {
+    method: "POST",
+    body: JSON.stringify({ order_code, phone }),
+  });
+
+export const submitPaymentReference = (
+  order_code: string, phone: string, payment_reference: string,
+) =>
+  request<OrderDetail>("/orders/payment-reference", {
+    method: "POST",
+    body: JSON.stringify({ order_code, phone, payment_reference }),
+  });
+
+// ---- admin orders + settings ----
+export async function fetchAdminOrders(
+  status?: string, q?: string,
+): Promise<AdminOrderSummary[]> {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (q?.trim()) params.set("q", q.trim());
+  const qs = params.toString();
+  return asList(
+    await request<AdminOrderSummary[] | { items: AdminOrderSummary[] }>(
+      `/admin/shop/orders${qs ? `?${qs}` : ""}`,
+    ),
+  );
+}
+
+export const fetchAdminOrder = (code: string) =>
+  request<OrderDetail>(`/admin/shop/orders/${encodeURIComponent(code)}`);
+
+export const transitionAdminOrder = (
+  code: string,
+  body: { to_status: OrderStatus; note?: string; restock?: boolean },
+) =>
+  request<OrderDetail>(
+    `/admin/shop/orders/${encodeURIComponent(code)}/transition`,
+    { method: "POST", body: JSON.stringify(body) },
+  );
+
+export const verifyAdminOrderPayment = (
+  code: string, body: { approve: boolean; note?: string },
+) =>
+  request<OrderDetail>(
+    `/admin/shop/orders/${encodeURIComponent(code)}/payment/verify`,
+    { method: "POST", body: JSON.stringify(body) },
+  );
+
+export const fetchAdminSettings = () =>
+  request<AdminShopSettings>("/admin/shop/settings");
+
+export const updateAdminSettings = (settings: AdminShopSettings) =>
+  request<AdminShopSettings>("/admin/shop/settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  });
+
 // ---- helpers ----
 export function formatMmk(value: number | null | undefined): string {
   if (value === null || value === undefined) return "Price to be announced";

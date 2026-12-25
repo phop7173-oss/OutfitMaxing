@@ -16,6 +16,7 @@ FastAPI backend                                      backend/
   │  catalog (categories/products/variants/images/offers)
   │  inventory (locations/balances/reservations/movements)
   │  staff auth (cookie sessions, roles, audit log)
+  │  orders (checkout, reservations, manual payment review, fulfilment)
   ▼
 PostgreSQL (SQLAlchemy + Alembic migrations)
 ```
@@ -203,20 +204,39 @@ the owner can add/replace photos — including the missing name-only colour
 photos and the held-out cardigan — without a code deploy. Image URLs then
 become `https://…` and can go through the normal image API.
 
-## Next increment: checkout, orders, payments
+## Checkout, orders, payments (backend built)
 
-Not built yet. The planned shape (from the approved platform spec):
+Backend increment delivered (migration `0005`): shop settings, checkout
+with atomic stock reservations, order tracking, manual KBZPay/WavePay
+reference verification, fulfilment transitions with role guards, refunds
+and lazy reservation expiry. Full contract, state machine, role table and
+open owner decisions: `docs/ORDERS.md`. Summary:
 
-- Cart + checkout creating orders against variant inventory, with stock
-  reservations (the inventory module already models balances, reservations
-  and an append-only movement log).
+- `GET /shop/settings` (public) and `GET`/`PUT /admin/shop/settings`
+  (owner-only write, audit-logged): delivery fees, free-delivery
+  threshold, KBZPay/WavePay display details, COD switch/areas note,
+  reservation expiry hours. Seeded defaults are placeholders (fees 0,
+  COD off, no payment numbers) until the owner sets real values.
+- `POST /orders` prices every line server-side from the current offer
+  (clients never send prices), enforces the visibility gate per line,
+  reserves all lines atomically in one transaction, and is idempotent on
+  `idempotency_key`. `POST /orders/track` and
+  `POST /orders/payment-reference` use order code + phone (generic 404).
 - Payment methods: Cash on Delivery, KBZPay and WavePay with **manual**
-  verification — the customer submits a payment screenshot/transaction
-  reference, staff verify it against the actual account, and only then is the
-  order marked paid. A screenshot alone never approves a payment. There is
-  no KBZPay/WavePay API integration and none should be faked.
-- Order states, refunds, and audit logging for payment verification and
-  settings changes; warehouse role must never verify payments.
+  verification — the customer submits a transaction reference, staff
+  verify it against the actual account, and only then is the order marked
+  paid. A reference alone never approves a payment. There is no
+  KBZPay/WavePay API integration and none should be faked. Payment
+  screenshot upload (private R2) is a later increment.
+- Admin order list/detail/transitions under `/admin/shop/orders`;
+  warehouse can pack/ship but never verify payments (403), cancel or
+  refund; cashier confirms/cancels/refunds; owner does everything.
+  Unpaid orders auto-cancel when their reservation window passes (lazy,
+  on access). Shipping deducts on-hand stock; cancelling releases it.
+
+Still to come: the storefront checkout/tracking UI and admin orders UI
+against this contract, R2 image/screenshot uploads, and a periodic
+expiry sweeper if exact reporting is needed.
 
 ## Deployment outline (not purchased)
 
@@ -239,7 +259,8 @@ production build is ready:
 
 ## Known limits
 
-- No checkout/orders/payments yet (above); the storefront is catalog-only.
+- Checkout/orders/payments backend is built (above); storefront/admin UI
+  against it and payment-screenshot upload are still to come.
 - Catalog/inventory admin endpoints still use the interim `X-Admin-Key`
   until they move to staff-login role guards.
 - No login rate limiting/lockout, password reset, or staff management
