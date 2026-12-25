@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PaymentInstructions, OrderItemsAndTotals, StatusBadge,
+  MmqrPayment, PaymentInstructions, OrderItemsAndTotals, StatusBadge,
   paymentMethodLabel,
 } from "../../components/order-view";
 import {
@@ -48,7 +48,10 @@ export default function CheckoutPage() {
       .then((s) => {
         setSettings(s);
         setPayment((prev) =>
-          prev === "cod" && !s.cod_enabled ? "kbzpay" : s.cod_enabled ? "cod" : prev,
+          (prev === "cod" && !s.cod_enabled) ||
+          (prev === "mmqr" && !s.mmqr_enabled)
+            ? "kbzpay"
+            : s.cod_enabled ? "cod" : prev,
         );
       })
       .catch(() => setSettingsError(true));
@@ -127,14 +130,23 @@ export default function CheckoutPage() {
           <br />{t("keepOrderCode")}
         </p>
         <h2>{t("paymentInstructions")}</h2>
-        <PaymentInstructions method={placed.payment_method} settings={settings} />
+        {placed.mmqr_payload ? (
+          <MmqrPayment
+            order={placed}
+            displayName={settings?.mmqr_display_name}
+            referenceHint="track"
+          />
+        ) : (
+          <PaymentInstructions method={placed.payment_method} settings={settings} />
+        )}
         {placed.payment_reference && (
           <div className="summary-row">
             <span className="meta">{t("paymentReferenceLabel")}</span>
             <span>{placed.payment_reference}</span>
           </div>
         )}
-        {placed.payment_method !== "cod" && !placed.payment_reference && (
+        {placed.payment_method !== "cod" && !placed.payment_reference &&
+          !placed.mmqr_payload && (
           <p className="note">{t("addReferenceSub")}</p>
         )}
         {placed.reservation_expires_at && (
@@ -214,21 +226,32 @@ export default function CheckoutPage() {
             )}
             {settings && (
               <>
-                {(["kbzpay", "wavepay", ...(settings.cod_enabled ? ["cod"] as const : [])] as PaymentMethod[])
+                {(["kbzpay", "wavepay",
+                  ...(settings.mmqr_enabled ? ["mmqr"] as const : []),
+                  ...(settings.cod_enabled ? ["cod"] as const : [])] as PaymentMethod[])
                   .map((m) => (
                     <label key={m} className="radio-row">
                       <input
                         type="radio" name="payment" value={m}
                         checked={payment === m} onChange={() => setPayment(m)}
                       />
-                      {paymentMethodLabel(m, t)}
+                      <span>
+                        {paymentMethodLabel(m, t)}
+                        {m === "mmqr" && (
+                          <span className="radio-sub">{t("mmqrSub")}</span>
+                        )}
+                      </span>
                     </label>
                   ))}
                 <PaymentInstructions method={payment} settings={settings} />
                 {payment !== "cod" && (
                   <label>{t("paymentReference")}
                     <input value={form.reference} onChange={set("reference")} />
-                    <span className="note">{t("paymentReferenceHint")}</span>
+                    <span className="note">
+                      {payment === "mmqr"
+                        ? t("mmqrReferenceHint")
+                        : t("paymentReferenceHint")}
+                    </span>
                   </label>
                 )}
               </>

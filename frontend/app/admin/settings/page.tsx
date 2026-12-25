@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
-  fetchAdminSettings, fetchMe, updateAdminSettings, type ShopSettings,
+  fetchAdminSettings, fetchMe, updateAdminSettings,
+  type AdminShopSettings,
 } from "../../../lib/api";
 import { useLang } from "../../../lib/i18n";
 
@@ -17,9 +18,12 @@ interface FormState {
   cod_enabled: boolean;
   cod_areas_note: string;
   reservation_expiry_hours: string;
+  mmqr_enabled: boolean;
+  mmqr_display_name: string;
+  mmqr_payload: string;
 }
 
-function toForm(s: ShopSettings): FormState {
+function toForm(s: AdminShopSettings): FormState {
   return {
     delivery_fee_yangon_mmk: String(s.delivery_fee_yangon_mmk),
     delivery_fee_other_mmk: String(s.delivery_fee_other_mmk),
@@ -33,6 +37,9 @@ function toForm(s: ShopSettings): FormState {
     cod_enabled: s.cod_enabled,
     cod_areas_note: s.cod_areas_note ?? "",
     reservation_expiry_hours: String(s.reservation_expiry_hours),
+    mmqr_enabled: s.mmqr_enabled,
+    mmqr_display_name: s.mmqr_display_name ?? "",
+    mmqr_payload: s.mmqr_payload ?? "",
   };
 }
 
@@ -105,6 +112,11 @@ export default function AdminSettingsPage() {
         cod_enabled: form.cod_enabled,
         cod_areas_note: blankToNull(form.cod_areas_note),
         reservation_expiry_hours: hours,
+        mmqr_enabled: form.mmqr_enabled,
+        mmqr_display_name: blankToNull(form.mmqr_display_name),
+        // Trim only the ends; the EMV payload itself is sent as pasted.
+        // Backend validation errors surface in the error banner above.
+        mmqr_payload: blankToNull(form.mmqr_payload),
       });
       // Tolerate an acknowledgement-only response: keep the submitted form.
       if (saved && typeof saved === "object" &&
@@ -193,6 +205,29 @@ export default function AdminSettingsPage() {
               </label>
             </div>
             <p className="note">{t("blankToHide")}</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>{t("mmqr")}</legend>
+            <label className="check-label">
+              <input type="checkbox" checked={form.mmqr_enabled}
+                onChange={(e) =>
+                  setForm((f) => (f ? { ...f, mmqr_enabled: e.target.checked } : f))} />
+              {t("mmqrEnabled")}
+            </label>
+            <label>{t("mmqrDisplayName")}
+              <input value={form.mmqr_display_name}
+                onChange={set("mmqr_display_name")} />
+            </label>
+            <label>{t("mmqrPayload")}
+              <textarea
+                className="mono-input" rows={4} spellCheck={false}
+                autoComplete="off" placeholder="000201..."
+                value={form.mmqr_payload}
+                onChange={set("mmqr_payload")} />
+            </label>
+            <p className="note">{t("mmqrHelp")}</p>
+            <p className="note">{t("mmqrGeneratorWarning")}</p>
           </fieldset>
 
           <label className="check-label">

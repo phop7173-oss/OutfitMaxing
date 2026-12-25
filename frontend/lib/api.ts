@@ -251,6 +251,8 @@ export const adjustInventory = (body: {
 
 // ---- shop settings + orders ----
 
+/** Public shop settings (GET /shop/settings). The MMQR merchant payload
+ *  is never exposed here — only whether MMQR is on and the display name. */
 export interface ShopSettings {
   delivery_fee_yangon_mmk: number;
   delivery_fee_other_mmk: number;
@@ -262,9 +264,17 @@ export interface ShopSettings {
   cod_enabled: boolean;
   cod_areas_note: string | null;
   reservation_expiry_hours: number;
+  mmqr_enabled: boolean;
+  mmqr_display_name: string | null;
 }
 
-export type PaymentMethod = "cod" | "kbzpay" | "wavepay";
+/** Admin shop settings (GET/PUT /admin/shop/settings): additionally the
+ *  static merchant MMQR payload the dynamic per-order QR is built from. */
+export interface AdminShopSettings extends ShopSettings {
+  mmqr_payload: string | null;
+}
+
+export type PaymentMethod = "cod" | "kbzpay" | "wavepay" | "mmqr";
 
 export type OrderStatus =
   | "pending_payment" | "payment_review" | "paid" | "confirmed"
@@ -305,6 +315,10 @@ export interface OrderDetail {
   total_mmk: number;
   items: OrderItem[];
   payment_reference: string | null;
+  /** Dynamic MMQR EMV payload for the exact order total. Present on
+   *  public order responses (checkout create + tracking) while the order
+   *  is pending_payment / payment_review; null otherwise. */
+  mmqr_payload: string | null;
   reservation_expires_at: string | null;
   created_at: string;
   events: OrderEvent[];
@@ -396,10 +410,10 @@ export const verifyAdminOrderPayment = (
   );
 
 export const fetchAdminSettings = () =>
-  request<ShopSettings>("/admin/shop/settings");
+  request<AdminShopSettings>("/admin/shop/settings");
 
-export const updateAdminSettings = (settings: ShopSettings) =>
-  request<ShopSettings>("/admin/shop/settings", {
+export const updateAdminSettings = (settings: AdminShopSettings) =>
+  request<AdminShopSettings>("/admin/shop/settings", {
     method: "PUT",
     body: JSON.stringify(settings),
   });

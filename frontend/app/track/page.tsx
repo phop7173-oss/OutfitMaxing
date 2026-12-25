@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  OrderItemsAndTotals, OrderTimeline, PaymentStatusText, StatusBadge,
-  paymentMethodLabel,
+  MmqrPayment, OrderItemsAndTotals, OrderTimeline, PaymentStatusText,
+  StatusBadge, paymentMethodLabel,
 } from "../../components/order-view";
 import {
-  ApiError, submitPaymentReference, trackOrder, type OrderDetail,
+  ApiError, fetchShopSettings, submitPaymentReference, trackOrder,
+  type OrderDetail,
 } from "../../lib/api";
 import { useLang } from "../../lib/i18n";
 import { formatOrderDate } from "../../lib/orders";
@@ -22,6 +23,21 @@ export default function TrackPage() {
   const [refError, setRefError] = useState<string | null>(null);
   const [refNotice, setRefNotice] = useState<string | null>(null);
   const [refBusy, setRefBusy] = useState(false);
+  // MMQR recipient display name comes from public shop settings (the
+  // tracking response carries only the payload). Best-effort: the QR
+  // still renders if settings cannot be loaded.
+  const [mmqrDisplayName, setMmqrDisplayName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!order?.mmqr_payload) return;
+    let cancelled = false;
+    fetchShopSettings()
+      .then((s) => {
+        if (!cancelled) setMmqrDisplayName(s.mmqr_display_name);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [order?.mmqr_payload]);
 
   async function onSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -129,6 +145,17 @@ export default function TrackPage() {
 
           <h2>{t("items")}</h2>
           <OrderItemsAndTotals order={order} />
+
+          {order.mmqr_payload && (
+            <>
+              <h2>{t("paymentInstructions")}</h2>
+              <MmqrPayment
+                order={order}
+                displayName={mmqrDisplayName}
+                referenceHint={canAddReference ? "below" : "track"}
+              />
+            </>
+          )}
 
           {canAddReference && (
             <form className="payment-box" onSubmit={onSubmitReference}>
